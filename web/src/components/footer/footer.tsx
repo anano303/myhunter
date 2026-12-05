@@ -11,6 +11,9 @@ export default function Footer() {
   const { t } = useLanguage();
   const [isInstallmentModalOpen, setIsInstallmentModalOpen] =
     React.useState(false);
+  const [selectedBank, setSelectedBank] = React.useState<"credo" | "bog">(
+    "bog",
+  );
 
   React.useEffect(() => {
     if (!isInstallmentModalOpen) return;
@@ -140,133 +143,177 @@ export default function Footer() {
             </button>
 
             <div className="installment-modal-header">
-              <span className="installment-modal-brands">
-                <img
-                  src="/dayavi.webp"
-                  alt="Credo განვადება"
-                  className="installment-modal-logo"
-                />
-                <img
-                  src="/bog-nawil-nawil.png"
-                  alt="საქართველოს ბანკი - ნაწილ-ნაწილ"
-                  className="installment-modal-logo"
-                />
-              </span>
               <h2 id="installment-modal-title">განვადების პირობები</h2>
             </div>
 
-            <div className="installment-highlight">
-              ✨ დაიყავი თვიურ გადახდებად - უპროცენტოდ!
+            <p>აირჩიეთ ბანკი, რომლის პირობების ნახვაც გსურთ:</p>
+
+            <div
+              className="installment-bank-tabs"
+              role="tablist"
+              aria-label="განვადების ბანკი"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={selectedBank === "bog"}
+                className={`installment-bank-tab bog${
+                  selectedBank === "bog" ? " active" : ""
+                }`}
+                onClick={() => setSelectedBank("bog")}
+              >
+                <img
+                  src="/bog-nawil-nawil.png"
+                  alt=""
+                  className="installment-bank-tab-logo"
+                />
+                <span>საქართველოს ბანკი</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={selectedBank === "credo"}
+                className={`installment-bank-tab credo${
+                  selectedBank === "credo" ? " active" : ""
+                }`}
+                onClick={() => setSelectedBank("credo")}
+              >
+                <img
+                  src="/dayavi.webp"
+                  alt=""
+                  className="installment-bank-tab-logo"
+                />
+                <span>კრედო ბანკი</span>
+              </button>
             </div>
 
-            <p>
-              MyHunter გთავაზობთ <strong>უპროცენტო განვადებას</strong> ორი
-              ბანკის მეშვეობით: <strong>კრედო ბანკი</strong> და{" "}
-              <strong>საქართველოს ბანკი</strong>. განვადების ღილაკზე დაჭერისას
-              აირჩიეთ სასურველი ბანკი.
-            </p>
+            {selectedBank === "credo" ? (
+              <div role="tabpanel">
+                <div className="installment-highlight">
+                  ✨ დაიყავი 3-4 თვემდე - სრულად უპროცენტოდ!
+                </div>
 
-            <h3>კრედო ბანკი</h3>
+                <p>
+                  MyHunter გთავაზობთ <strong>უპროცენტო განვადებას</strong> კრედო
+                  ბანკის მეშვეობით.
+                </p>
 
-            <h3>როგორ მუშაობს:</h3>
-            <ul>
-              <li>
-                Checkout-ში აირჩიეთ <strong>&quot;კრედო განვადება&quot;</strong>
-              </li>
-              <li>შეავსეთ განაცხადი კრედო ბანკის ვებ-გვერდზე</li>
-              <li>დაელოდეთ დამტკიცებას, ჩვეულებრივ 1-3 სამუშაო დღე</li>
-              <li>დამტკიცების შემდეგ ხელი მოაწერეთ ხელშეკრულებას ციფრულად</li>
-              <li>ხელშეკრულების ხელმოწერის შემდეგ თქვენი შეკვეთა იგზავნება</li>
-            </ul>
+                <h3>როგორ მუშაობს:</h3>
+                <ul>
+                  <li>
+                    Checkout-ში აირჩიეთ{" "}
+                    <strong>&quot;კრედო განვადება&quot;</strong>
+                  </li>
+                  <li>შეავსეთ განაცხადი კრედო ბანკის ვებ-გვერდზე</li>
+                  <li>დაელოდეთ დამტკიცებას, ჩვეულებრივ 1-3 სამუშაო დღე</li>
+                  <li>
+                    დამტკიცების შემდეგ ხელი მოაწერეთ ხელშეკრულებას ციფრულად
+                  </li>
+                  <li>
+                    ხელშეკრულების ხელმოწერის შემდეგ თქვენი შეკვეთა იგზავნება
+                  </li>
+                </ul>
 
-            <h3>პირობები:</h3>
-            <ul>
-              <li>
-                თანხა: <strong>100₾ - 12,500₾</strong>
-              </li>
-              <li>
-                უპროცენტო ვადა: <strong>3-4 თვემდე 0%-ით</strong>
-              </li>
-              <li>უფრო გრძელი ვადაც შესაძლებელია პროცენტით</li>
-              <li>
-                თუ პროდუქტი 12,500₾-ზე მეტი ღირს, ბანკი ფარავს 12,500₾-მდე,
-                დარჩენილს იხდით თქვენ
-              </li>
-              <li>
-                უზრუნველყოფს: <strong>კრედო ბანკი</strong>
-              </li>
-              <li>საჭიროა იყოთ საქართველოს რეზიდენტი, მოქმედი პირადობით</li>
-              <li> დამტკიცებული განვადების შემდეგ იგზავნება შეკვეთა</li>
-              <li>
-                {" "}
-                გთხოვთ განვადების გაფორმებამდე გადაამოწმეთ არის თუ არა ნივთი
-                მარაგში, ამავე ვებგვერდზე ჩათის გამოყენებით
-              </li>
-              <li>**შენიშვნა : განვადების გაცემის ერთჯერადი საკომისიო შეადგენს 3%</li>
-            </ul>
+                <h3>პირობები:</h3>
+                <ul>
+                  <li>
+                    თანხა: <strong>100₾ - 12,500₾</strong>
+                  </li>
+                  <li>
+                    უპროცენტო ვადა: <strong>3-4 თვემდე 0%-ით</strong>
+                  </li>
+                  <li>უფრო გრძელი ვადაც შესაძლებელია პროცენტით</li>
+                  <li>
+                    თუ პროდუქტი 12,500₾-ზე მეტი ღირს, ბანკი ფარავს 12,500₾-მდე,
+                    დარჩენილს იხდით თქვენ
+                  </li>
+                  <li>
+                    უზრუნველყოფს: <strong>კრედო ბანკი</strong>
+                  </li>
+                  <li>საჭიროა იყოთ საქართველოს რეზიდენტი, მოქმედი პირადობით</li>
+                  <li> დამტკიცებული განვადების შემდეგ იგზავნება შეკვეთა</li>
+                  <li>
+                    {" "}
+                    გთხოვთ განვადების გაფორმებამდე გადაამოწმეთ არის თუ არა ნივთი
+                    მარაგში, ამავე ვებგვერდზე ჩათის გამოყენებით
+                  </li>
+                  <li>
+                    **შენიშვნა : განვადების გაცემის ერთჯერადი საკომისიო შეადგენს
+                    3%
+                  </li>
+                </ul>
+              </div>
+            ) : (
+              <div role="tabpanel">
+                <div className="installment-highlight installment-highlight-bog">
+                  ✨ ყიდულობ ახლა, იხდი შემდეგ თვეებში მართლა ნაწილ-ნაწილ!
+                </div>
 
-            <h3>საქართველოს ბანკი - ნაწილ-ნაწილ გადახდა</h3>
+                <p>
+                  MyHunter გთავაზობთ <strong>ნაწილ-ნაწილ გადახდას</strong>{" "}
+                  საქართველოს ბანკის მეშვეობით.
+                </p>
 
-            <p>
-              ყიდულობ ახლა, იხდი შემდეგ თვეებში მართლა ნაწილ-ნაწილ.
-            </p>
+                <h3>როგორ მუშაობს:</h3>
+                <ul>
+                  <li>
+                    Checkout-ში აირჩიეთ{" "}
+                    <strong>
+                      &quot;საქართველოს ბანკი - ნაწილ-ნაწილ გადახდა&quot;
+                    </strong>
+                  </li>
+                  <li>
+                    გადახვალთ საქართველოს ბანკის გვერდზე და დაადასტურებთ მობაილ
+                    ან ინტერნეტ ბანკით, დაახლოებით 1 წუთში
+                  </li>
+                  <li>დადასტურების შემდეგ თქვენი შეკვეთა იგზავნება</li>
+                </ul>
 
-            <h3>როგორ მუშაობს:</h3>
-            <ul>
-              <li>
-                Checkout-ში აირჩიეთ{" "}
-                <strong>&quot;საქართველოს ბანკი - ნაწილ-ნაწილ გადახდა&quot;</strong>
-              </li>
-              <li>
-                გადახვალთ საქართველოს ბანკის გვერდზე და დაადასტურებთ
-                მობაილ ან ინტერნეტ ბანკით, დაახლოებით 1 წუთში
-              </li>
-              <li>დადასტურების შემდეგ თქვენი შეკვეთა იგზავნება</li>
-            </ul>
-
-            <h3>პირობები:</h3>
-            <ul>
-              <li>
-                თანხა: <strong>45₾ - 5,000₾</strong>
-              </li>
-              <li>
-                ვადა: <strong>4 თვე, თანაბარ 4 ნაწილად</strong>
-              </li>
-              <li>
-                ეფექტური საპროცენტო განაკვეთი: <strong>0%</strong>
-              </li>
-              <li>პირველ შენატანს იხდით 1 თვის შემდეგ</li>
-              <li>
-                ხელმისაწვდომია საქართველოს ბანკის მომხმარებლისთვის, რომელსაც
-                აქვს წინასწარ დამტკიცებული ლიმიტი. ლიმიტს ნახავთ მობაილ ბანკში
-                ან{" "}
-                <a
-                  href="https://bankofgeorgia.ge/ka/retail/limits/bnpl"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  ბანკის ვებგვერდზე
-                </a>
-              </li>
-              <li>
-                უზრუნველყოფს: <strong>საქართველოს ბანკი</strong>.{" "}
-                <a
-                  href="https://bankofgeorgia.ge/ka/retail/bnpl"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  სრული პირობები
-                </a>
-              </li>
-              <li>
-                გთხოვთ გაფორმებამდე გადაამოწმეთ არის თუ არა ნივთი მარაგში,
-                ამავე ვებგვერდზე ჩათის გამოყენებით
-              </li>
-              <li>
-                **შენიშვნა : ნაწილ-ნაწილ გადახდისას შეკვეთის ღირებულებას
-                ემატება MyHunter-ის მომსახურების საკომისიო 5%
-              </li>
-            </ul>
+                <h3>პირობები:</h3>
+                <ul>
+                  <li>
+                    თანხა: <strong>45₾ - 5,000₾</strong>
+                  </li>
+                  <li>
+                    ვადა: <strong>4 თვე, თანაბარ 4 ნაწილად</strong>
+                  </li>
+                  <li>
+                    ეფექტური საპროცენტო განაკვეთი: <strong>0%</strong>
+                  </li>
+                  <li>პირველ შენატანს იხდით 1 თვის შემდეგ</li>
+                  <li>
+                    ხელმისაწვდომია საქართველოს ბანკის მომხმარებლისთვის, რომელსაც
+                    აქვს წინასწარ დამტკიცებული ლიმიტი. ლიმიტს ნახავთ მობაილ
+                    ბანკში ან{" "}
+                    <a
+                      href="https://bankofgeorgia.ge/ka/retail/limits/bnpl"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      ბანკის ვებგვერდზე
+                    </a>
+                  </li>
+                  <li>
+                    უზრუნველყოფს: <strong>საქართველოს ბანკი</strong>.{" "}
+                    <a
+                      href="https://bankofgeorgia.ge/ka/retail/bnpl"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      სრული პირობები
+                    </a>
+                  </li>
+                  <li>
+                    გთხოვთ გაფორმებამდე გადაამოწმეთ არის თუ არა ნივთი მარაგში,
+                    ამავე ვებგვერდზე ჩათის გამოყენებით
+                  </li>
+                  <li>
+                    **შენიშვნა : ნაწილ-ნაწილ გადახდისას შეკვეთის ღირებულებას
+                    ემატება MyHunter-ის მომსახურების საკომისიო 5%
+                  </li>
+                </ul>
+              </div>
+            )}
           </div>
         </div>
       )}

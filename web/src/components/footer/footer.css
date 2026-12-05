@@ -174,6 +174,63 @@
   border-radius: 4px;
 }
 
+.installment-bank-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 12px 0 22px;
+}
+
+.installment-bank-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 10px;
+  border: 2px solid #e2e2e2;
+  border-radius: 10px;
+  background: #fafafa;
+  color: #142033;
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.installment-bank-tab:hover {
+  border-color: #b9c4d3;
+}
+
+.installment-bank-tab.active {
+  border-color: #0d47a1;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(13, 71, 161, 0.18);
+}
+
+.installment-bank-tab.bog.active {
+  border-color: #7600d9;
+  box-shadow: 0 4px 14px rgba(118, 0, 217, 0.2);
+}
+
+.installment-bank-tab-logo {
+  height: 28px;
+  width: auto;
+  object-fit: contain;
+}
+
+.installment-highlight.installment-highlight-bog {
+  background: #f3e8fd;
+  color: #5a00a6;
+}
+
+@media (max-width: 480px) {
+  .installment-bank-tabs {
+    grid-template-columns: 1fr;
+  }
+}
+
 .installment-modal h2 {
   margin: 0;
   color: #142033;
