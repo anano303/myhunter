@@ -7,6 +7,11 @@ export const INSTALLMENT_FEE_RATES: Record<InstallmentMethod, number> = {
   BogInstallment: 0.05,
 };
 
+// Bank of Georgia "ნაწილ-ნაწილ" amount limits (GEL), incl. commission.
+// https://bankofgeorgia.ge/ka/retail/bnpl
+export const BOG_BNPL_MIN_AMOUNT = 45;
+export const BOG_BNPL_MAX_AMOUNT = 5000;
+
 export function isInstallmentMethod(
   method: string | null | undefined,
 ): method is InstallmentMethod {
@@ -30,8 +35,8 @@ export function getInstallmentLabel(
   }
   if (method === "BogInstallment") {
     return language === "en"
-      ? "Bank of Georgia Installment"
-      : "საქართველოს ბანკის განვადება";
+      ? "Bank of Georgia - pay in parts"
+      : "საქართველოს ბანკი - ნაწილ-ნაწილ გადახდა";
   }
   return method || "";
 }

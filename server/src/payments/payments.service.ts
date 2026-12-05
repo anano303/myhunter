@@ -5,9 +5,16 @@ import { v4 as uuidv4 } from 'uuid';
 import { OrdersService } from '../orders/services/orders.service';
 import { EmailService } from '../email/services/email.services';
 
-// Limits set by Bank of Georgia for online installment.
-const BOG_INSTALLMENT_MIN_AMOUNT = 45;
-const BOG_INSTALLMENT_MAX_AMOUNT = 15000;
+// Amount limits set by Bank of Georgia (GEL).
+// bnpl ("ნაწილ-ნაწილ"): 45–5,000, see https://bankofgeorgia.ge/ka/retail/bnpl
+// bog_loan (online installment): 45–15,000, see https://api.bog.ge/docs/installment/regulation
+const BOG_INSTALLMENT_LIMITS: Record<
+  'bnpl' | 'bog_loan',
+  { min: number; max: number }
+> = {
+  bnpl: { min: 45, max: 5000 },
+  bog_loan: { min: 45, max: 15000 },
+};
 
 interface BogTokenResponse {
   access_token: string;
@@ -196,7 +203,8 @@ export class PaymentsService {
   }
 
   /**
-   * Bank of Georgia online installment (Payments API, payment_method "bog_loan").
+   * Bank of Georgia "ნაწილ-ნაწილ" / installment (Payments API, payment_method
+   * "bnpl" by default, "bog_loan" via BOG_INSTALLMENT_PAYMENT_METHOD).
    * The order total already includes the installment commission (see
    * INSTALLMENT_FEE_RATES in OrdersService). The loan type defaults to "zero"
    * (0% installment) and can be changed with BOG_INSTALLMENT_LOAN_TYPE.
@@ -229,14 +237,26 @@ export class PaymentsService {
       Math.round((value + Number.EPSILON) * 100) / 100;
     const totalAmount = round(Number(order.totalPrice || 0));
 
-    if (totalAmount < BOG_INSTALLMENT_MIN_AMOUNT) {
+    // "bnpl" = BOG "ნაწილ-ნაწილ" (4 parts, 0%), "bog_loan" = standard installment.
+    const configuredMethod = this.configService.get<string>(
+      'BOG_INSTALLMENT_PAYMENT_METHOD',
+    );
+    const bogPaymentMethod =
+      configuredMethod === 'bog_loan' ? 'bog_loan' : 'bnpl';
+    const limits = BOG_INSTALLMENT_LIMITS[bogPaymentMethod];
+    const productName =
+      bogPaymentMethod === 'bnpl'
+        ? 'საქართველოს ბანკის ნაწილ-ნაწილ გადახდის'
+        : 'საქართველოს ბანკის განვადების';
+
+    if (totalAmount < limits.min) {
       throw new BadRequestException(
-        `საქართველოს ბანკის განვადების მინიმალური თანხაა ${BOG_INSTALLMENT_MIN_AMOUNT} ₾`,
+        `${productName} მინიმალური თანხაა ${limits.min} ₾`,
       );
     }
-    if (totalAmount > BOG_INSTALLMENT_MAX_AMOUNT) {
+    if (totalAmount > limits.max) {
       throw new BadRequestException(
-        `საქართველოს ბანკის განვადების მაქსიმალური თანხაა ${BOG_INSTALLMENT_MAX_AMOUNT} ₾`,
+        `${productName} მაქსიმალური თანხაა ${limits.max} ₾`,
       );
     }
 
@@ -315,7 +335,7 @@ export class PaymentsService {
         total_amount: totalAmount,
         basket: finalBasket,
       },
-      payment_method: ['bog_loan'],
+      payment_method: [bogPaymentMethod],
       config: {
         loan: {
           type: loanType,

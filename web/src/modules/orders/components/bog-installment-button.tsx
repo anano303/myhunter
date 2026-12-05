@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import { getAccessToken } from "@/lib/auth";
 
 interface BogInstallmentButtonProps {
@@ -77,10 +78,15 @@ export function BogInstallmentButton({
       disabled={isProcessing}
       className="bog-installment-button"
     >
-      <span className="bog-installment-button-badge">BOG</span>
-      <span>
-        {isProcessing ? "იტვირთება..." : "განვადება 0%"}
-      </span>
+      <Image
+        src="/bog-nawil-nawil-dark.png"
+        alt="საქართველოს ბანკი - ნაწილ-ნაწილ"
+        width={104}
+        height={27}
+        className="bog-installment-button-logo"
+      />
+      <span className="bog-installment-button-divider" aria-hidden="true" />
+      <span>{isProcessing ? "იტვირთება..." : "გადახდა"}</span>
       <span className="bog-installment-button-amount">
         {amount.toFixed(2)} ₾
       </span>

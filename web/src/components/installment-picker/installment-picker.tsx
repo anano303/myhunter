@@ -4,7 +4,9 @@ import { useEffect } from "react";
 import Image from "next/image";
 import { useLanguage } from "@/hooks/LanguageContext";
 import {
+  BOG_BNPL_MAX_AMOUNT,
   getInstallmentFeePercent,
+  getInstallmentFeeRate,
   type InstallmentMethod,
 } from "@/lib/installment";
 import "./installment-picker.css";
@@ -13,15 +15,24 @@ interface InstallmentPickerProps {
   open: boolean;
   onClose: () => void;
   onSelect: (method: InstallmentMethod) => void;
+  /** Goods total (without shipping), used to check the BOG amount limit. */
+  amount?: number;
 }
 
 export function InstallmentPicker({
   open,
   onClose,
   onSelect,
+  amount,
 }: InstallmentPickerProps) {
   const { language } = useLanguage();
   const isEn = language === "en";
+  const bogAmountWithFee =
+    amount !== undefined
+      ? amount * (1 + getInstallmentFeeRate("BogInstallment"))
+      : undefined;
+  const isBogOverLimit =
+    bogAmountWithFee !== undefined && bogAmountWithFee > BOG_BNPL_MAX_AMOUNT;
 
   useEffect(() => {
     if (!open) return;
@@ -81,14 +92,30 @@ export function InstallmentPicker({
             type="button"
             className="installment-picker-option bog"
             onClick={() => onSelect("BogInstallment")}
+            disabled={isBogOverLimit}
           >
-            <span className="installment-picker-bog-badge">BOG</span>
+            <Image
+              src="/bog-nawil-nawil.png"
+              alt="საქართველოს ბანკი - ნაწილ-ნაწილ"
+              width={100}
+              height={26}
+              className="installment-picker-logo"
+            />
             <span className="installment-picker-name">
               {isEn ? "Bank of Georgia" : "საქართველოს ბანკი"}
             </span>
             <span className="installment-picker-fee">
-              {isEn ? "0% installment, commission" : "უპროცენტო, საკომისიო"}{" "}
+              {isEn ? "Pay in parts, commission" : "ნაწილ-ნაწილ გადახდა, საკომისიო"}{" "}
               {getInstallmentFeePercent("BogInstallment")}%
+            </span>
+            <span className="installment-picker-fee">
+              {isBogOverLimit
+                ? isEn
+                  ? `Available up to ${BOG_BNPL_MAX_AMOUNT} ₾`
+                  : `ხელმისაწვდომია ${BOG_BNPL_MAX_AMOUNT} ₾-მდე`
+                : isEn
+                  ? "4 equal parts, 0% interest"
+                  : "4 თანაბარი ნაწილი, 0% განაკვეთი"}
             </span>
           </button>
         </div>

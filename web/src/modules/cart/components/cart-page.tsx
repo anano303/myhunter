@@ -135,6 +135,7 @@ export function CartPage() {
                 open={isInstallmentPickerOpen}
                 onClose={() => setIsInstallmentPickerOpen(false)}
                 onSelect={handleInstallmentCheckout}
+                amount={subtotal}
               />
             </div>
           </div>

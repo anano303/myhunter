@@ -884,6 +884,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
               open={isInstallmentPickerOpen}
               onClose={() => setIsInstallmentPickerOpen(false)}
               onSelect={handleInstallmentProductCheckout}
+              amount={finalPrice * quantity}
             />
           </div>
           {/* Fullscreen Image Modal */}

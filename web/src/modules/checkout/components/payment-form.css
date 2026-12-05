@@ -265,31 +265,25 @@ input[type="radio"].sr-only {
   object-fit: contain;
 }
 
+/* Bank of Georgia "ნაწილ-ნაწილ" – colors from the BOG button guideline */
 .bog-installment-payment-option {
-  background: linear-gradient(135deg, #2b2119, #3d2a1a);
-  border-color: #ff6a00;
+  background: #7600d9;
+  border-color: #7600d9;
   color: #fff;
 }
 
 .bog-installment-payment-option:hover,
 .bog-installment-payment-option:has(input:checked) {
-  background: linear-gradient(135deg, #e65c00, #ff7a1a);
-  border-color: #ffb27a;
+  background: #6200b5;
+  border-color: #c9a0f5;
   color: #fff;
-  box-shadow: 0 4px 14px rgba(255, 106, 0, 0.35);
+  box-shadow: 0 4px 14px rgba(118, 0, 217, 0.4);
 }
 
-.bog-installment-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.bog-installment-logo {
   height: 30px;
-  padding: 0 12px;
-  border-radius: 6px;
-  background: #ff6a00;
-  color: #fff;
-  font-weight: 800;
-  letter-spacing: 1px;
+  width: auto;
+  object-fit: contain;
 }
 
 /* Responsive adjustments */

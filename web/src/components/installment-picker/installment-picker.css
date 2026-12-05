@@ -64,7 +64,14 @@
     box-shadow 0.2s ease;
 }
 
-.installment-picker-option:hover {
+.installment-picker-option:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  transform: none;
+  box-shadow: none;
+}
+
+.installment-picker-option:hover:not(:disabled) {
   transform: translateY(-2px);
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
 }
@@ -73,27 +80,14 @@
   border-color: #0d47a1;
 }
 
-.installment-picker-option.bog:hover {
-  border-color: #ff6a00;
+.installment-picker-option.bog:hover:not(:disabled) {
+  border-color: #7600d9;
 }
 
 .installment-picker-logo {
   height: 26px;
   width: auto;
   object-fit: contain;
-}
-
-.installment-picker-bog-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 26px;
-  padding: 0 10px;
-  border-radius: 6px;
-  background: #ff6a00;
-  color: #fff;
-  font-weight: 800;
-  letter-spacing: 1px;
 }
 
 .installment-picker-name {

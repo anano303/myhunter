@@ -353,6 +353,7 @@ export function FloatingCart() {
                 open={isInstallmentPickerOpen}
                 onClose={() => setIsInstallmentPickerOpen(false)}
                 onSelect={handleGoToInstallmentCheckout}
+                amount={totalPrice}
               />
             </div>
           </div>

@@ -257,11 +257,17 @@ export function PaymentForm() {
                         {...form.register("paymentMethod")}
                       />
                       <div className="flex flex-col items-center space-y-2">
-                        <span className="bog-installment-badge">BOG</span>
+                        <Image
+                          src="/bog-nawil-nawil-dark.png"
+                          alt="საქართველოს ბანკი - ნაწილ-ნაწილ"
+                          width={115}
+                          height={30}
+                          className="bog-installment-logo"
+                        />
                         <span className="text-sm font-medium">
                           {language === "en"
-                            ? "Bank of Georgia Installment (0%)"
-                            : "საქართველოს ბანკის განვადება (0%)"}
+                            ? "Bank of Georgia - pay in parts"
+                            : "საქართველოს ბანკი - ნაწილ-ნაწილ გადახდა"}
                         </span>
                       </div>
                     </label>
