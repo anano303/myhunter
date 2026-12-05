@@ -24,6 +24,7 @@ import {
 import { CategoriesModule } from '@/categories/categories.module';
 import { BackupModule } from '@/backup/backup.module';
 import { AnalyticsModule } from '@/analytics/analytics.module';
+import { SiteContentModule } from '@/site-content/site-content.module';
 
 @Module({
   imports: [
@@ -51,6 +52,7 @@ import { AnalyticsModule } from '@/analytics/analytics.module';
     AwsS3Module,
     BackupModule,
     AnalyticsModule,
+    SiteContentModule,
   ],
   controllers: [AppController],
   providers: [AppService, GoogleStrategy, IndexCleanupService],

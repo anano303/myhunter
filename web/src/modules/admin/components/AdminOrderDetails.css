@@ -674,3 +674,75 @@
     margin: 10mm;
   }
 }
+
+/* Admin: manual edit of the order delivery address */
+.shipping-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.shipping-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #d0d7e2;
+  border-radius: 50%;
+  background: #fff;
+  color: #142033;
+  cursor: pointer;
+}
+
+.shipping-edit-btn:hover {
+  background: #142033;
+  color: #fff;
+}
+
+.shipping-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.shipping-edit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+
+.shipping-edit-field input {
+  padding: 8px 10px;
+  border: 1px solid #c9d1dc;
+  border-radius: 6px;
+  font-family: inherit;
+}
+
+.shipping-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.shipping-edit-actions button {
+  padding: 7px 16px;
+  border-radius: 6px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.shipping-edit-cancel {
+  border: 1px solid #c9d1dc;
+  background: #fff;
+  color: #142033;
+}
+
+.shipping-edit-save {
+  border: 1px solid #142033;
+  background: #142033;
+  color: #fff;
+}

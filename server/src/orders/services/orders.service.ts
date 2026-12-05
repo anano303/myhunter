@@ -23,10 +23,10 @@ import { ConfigService } from '@nestjs/config';
 import axios from 'axios';
 
 // Installment commission added on top of the order total, per provider.
-// Credo: 3%. Bank of Georgia 0% installment (commission paid by the customer): 5%.
+// Credo: 3%. Bank of Georgia installment: 5.4%.
 export const INSTALLMENT_FEE_RATES: Record<string, number> = {
   CredoInstallment: 0.03,
-  BogInstallment: 0.05,
+  BogInstallment: 0.054,
 };
 
 @Injectable()
@@ -502,6 +502,68 @@ export class OrdersService {
     // No need to reduce stock again here to prevent double reduction
 
     const updatedOrder = await order.save();
+    return updatedOrder;
+  }
+
+  /**
+   * Admin: manually correct the delivery address of an order.
+   * Only the address fields are changed; delivery type, name and email stay.
+   * Prices are not recalculated.
+   */
+  async updateShippingDetails(
+    id: string,
+    input: {
+      address?: string;
+      city?: string;
+      postalCode?: string;
+      country?: string;
+      phoneNumber?: string;
+    },
+  ): Promise<OrderDocument> {
+    if (!Types.ObjectId.isValid(id))
+      throw new BadRequestException('Invalid order ID.');
+
+    const clean = (value: unknown, field: string, required: boolean) => {
+      if (value === undefined || value === null) {
+        if (required) throw new BadRequestException(`${field} is required`);
+        return '';
+      }
+      if (typeof value !== 'string') {
+        throw new BadRequestException(`${field} must be a string`);
+      }
+      const trimmed = value.trim();
+      if (required && !trimmed) {
+        throw new BadRequestException(`${field} is required`);
+      }
+      if (trimmed.length > 300) {
+        throw new BadRequestException(`${field} is too long`);
+      }
+      return trimmed;
+    };
+
+    const update = {
+      'shippingDetails.address': clean(input?.address, 'address', true),
+      'shippingDetails.city': clean(input?.city, 'city', true),
+      'shippingDetails.postalCode': clean(
+        input?.postalCode,
+        'postalCode',
+        false,
+      ),
+      'shippingDetails.country': clean(input?.country, 'country', true),
+      'shippingDetails.phoneNumber': clean(
+        input?.phoneNumber,
+        'phoneNumber',
+        true,
+      ),
+    };
+
+    const updatedOrder = await this.orderModel
+      .findByIdAndUpdate(id, { $set: update }, { new: true, runValidators: true })
+      .populate('user', 'name email');
+
+    if (!updatedOrder) throw new NotFoundException('No order with given ID.');
+
+    this.logger.log(`Admin updated shipping details of order ${id}`);
     return updatedOrder;
   }
 

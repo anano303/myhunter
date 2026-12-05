@@ -4,7 +4,8 @@ import { useEffect } from "react";
 import Image from "next/image";
 import { useLanguage } from "@/hooks/LanguageContext";
 import {
-  BOG_BNPL_MAX_AMOUNT,
+  BOG_INSTALLMENT_MAX_AMOUNT,
+  CREDO_MIN_AMOUNT,
   getInstallmentFeePercent,
   getInstallmentFeeRate,
   type InstallmentMethod,
@@ -15,7 +16,7 @@ interface InstallmentPickerProps {
   open: boolean;
   onClose: () => void;
   onSelect: (method: InstallmentMethod) => void;
-  /** Goods total (without shipping), used to check the BOG amount limit. */
+  /** Goods total (without shipping), used to check the providers' amount limits. */
   amount?: number;
 }
 
@@ -32,7 +33,8 @@ export function InstallmentPicker({
       ? amount * (1 + getInstallmentFeeRate("BogInstallment"))
       : undefined;
   const isBogOverLimit =
-    bogAmountWithFee !== undefined && bogAmountWithFee > BOG_BNPL_MAX_AMOUNT;
+    bogAmountWithFee !== undefined && bogAmountWithFee > BOG_INSTALLMENT_MAX_AMOUNT;
+  const isCredoUnderLimit = amount !== undefined && amount < CREDO_MIN_AMOUNT;
 
   useEffect(() => {
     if (!open) return;
@@ -71,6 +73,7 @@ export function InstallmentPicker({
             type="button"
             className="installment-picker-option credo"
             onClick={() => onSelect("CredoInstallment")}
+            disabled={isCredoUnderLimit}
           >
             <Image
               src="/dayavi.webp"
@@ -86,6 +89,13 @@ export function InstallmentPicker({
               {isEn ? "Commission" : "საკომისიო"}{" "}
               {getInstallmentFeePercent("CredoInstallment")}%
             </span>
+            {isCredoUnderLimit && (
+              <span className="installment-picker-fee">
+                {isEn
+                  ? `Available from ${CREDO_MIN_AMOUNT} ₾`
+                  : `ხელმისაწვდომია ${CREDO_MIN_AMOUNT} ₾-დან`}
+              </span>
+            )}
           </button>
 
           <button
@@ -95,9 +105,9 @@ export function InstallmentPicker({
             disabled={isBogOverLimit}
           >
             <Image
-              src="/bog-nawil-nawil.png"
-              alt="საქართველოს ბანკი - ნაწილ-ნაწილ"
-              width={100}
+              src="/bog-logo.svg"
+              alt="საქართველოს ბანკი"
+              width={146}
               height={26}
               className="installment-picker-logo"
             />
@@ -105,18 +115,16 @@ export function InstallmentPicker({
               {isEn ? "Bank of Georgia" : "საქართველოს ბანკი"}
             </span>
             <span className="installment-picker-fee">
-              {isEn ? "Pay in parts, commission" : "ნაწილ-ნაწილ გადახდა, საკომისიო"}{" "}
+              {isEn ? "Commission" : "საკომისიო"}{" "}
               {getInstallmentFeePercent("BogInstallment")}%
             </span>
-            <span className="installment-picker-fee">
-              {isBogOverLimit
-                ? isEn
-                  ? `Available up to ${BOG_BNPL_MAX_AMOUNT} ₾`
-                  : `ხელმისაწვდომია ${BOG_BNPL_MAX_AMOUNT} ₾-მდე`
-                : isEn
-                  ? "4 equal parts, 0% interest"
-                  : "4 თანაბარი ნაწილი, 0% განაკვეთი"}
-            </span>
+            {isBogOverLimit && (
+              <span className="installment-picker-fee">
+                {isEn
+                  ? `Available up to ${BOG_INSTALLMENT_MAX_AMOUNT} ₾`
+                  : `ხელმისაწვდომია ${BOG_INSTALLMENT_MAX_AMOUNT} ₾-მდე`}
+              </span>
+            )}
           </button>
         </div>
 

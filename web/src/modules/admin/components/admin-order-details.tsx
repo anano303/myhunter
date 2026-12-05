@@ -1,6 +1,14 @@
 "use client";
 
-import { CheckCircle2, XCircle, Store, Truck, Printer } from "lucide-react";
+import { useState } from "react";
+import {
+  CheckCircle2,
+  XCircle,
+  Store,
+  Truck,
+  Printer,
+  Pencil,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Order, OrderItem } from "@/types/order";
@@ -100,6 +108,67 @@ export function AdminOrderDetails({ order }: AdminOrderDetailsProps) {
     (item) => !item.product || String(item.product.deliveryType) !== "SELLER",
   );
 
+  // Admin: manual edit of the delivery address
+  const [shipping, setShipping] = useState(order.shippingDetails);
+  const [isEditingShipping, setIsEditingShipping] = useState(false);
+  const [isSavingShipping, setIsSavingShipping] = useState(false);
+  const [shippingForm, setShippingForm] = useState({
+    address: "",
+    city: "",
+    postalCode: "",
+    country: "",
+    phoneNumber: "",
+  });
+
+  const startEditingShipping = () => {
+    setShippingForm({
+      address: shipping.address || "",
+      city: shipping.city || "",
+      postalCode: shipping.postalCode || "",
+      country: shipping.country || "",
+      phoneNumber: shipping.phoneNumber || "",
+    });
+    setIsEditingShipping(true);
+  };
+
+  const saveShipping = async () => {
+    const required: Array<keyof typeof shippingForm> = [
+      "address",
+      "city",
+      "country",
+      "phoneNumber",
+    ];
+    if (required.some((field) => !shippingForm[field].trim())) {
+      toast({
+        title: "შეცდომა",
+        description: "მისამართი, ქალაქი, ქვეყანა და ტელეფონი სავალდებულოა",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsSavingShipping(true);
+    try {
+      const { data } = await apiClient.put<Order>(
+        `/orders/${order._id}/shipping`,
+        shippingForm,
+      );
+      setShipping(data.shippingDetails);
+      setIsEditingShipping(false);
+      toast({ title: "შენახულია", description: "მისამართი განახლდა" });
+      router.refresh();
+    } catch (error: unknown) {
+      console.error(error);
+      toast({
+        title: "შეცდომა",
+        description: "მისამართის შენახვა ვერ მოხერხდა",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSavingShipping(false);
+    }
+  };
+
   const markAsDelivered = async () => {
     try {
       await apiClient.put(`/orders/${order._id}/deliver`);
@@ -176,7 +245,7 @@ export function AdminOrderDetails({ order }: AdminOrderDetailsProps) {
           <div className="buyer-info-item">
             <span className="buyer-info-label">{t("adminOrders.phone")}</span>
             <span className="buyer-info-value">
-              {order.shippingDetails.phoneNumber}
+              {shipping.phoneNumber}
             </span>
           </div>
           <div className="buyer-info-item">
@@ -194,17 +263,82 @@ export function AdminOrderDetails({ order }: AdminOrderDetailsProps) {
         <div className="left-section">
           {/* Shipping Info */}{" "}
           <div className="card">
-            <h2>{t("adminOrders.shipping")}</h2>
-            <p>
-              <strong>{t("adminOrders.address")}:</strong>{" "}
-              {order.shippingDetails.address}, {order.shippingDetails.city},{" "}
-              {order.shippingDetails.postalCode},{" "}
-              {order.shippingDetails.country}
-            </p>
-            <p>
-              <strong>{t("adminOrders.phone")}:</strong>{" "}
-              {order.shippingDetails.phoneNumber}
-            </p>
+            <div className="shipping-card-header">
+              <h2>{t("adminOrders.shipping")}</h2>
+              {!isEditingShipping && (
+                <button
+                  type="button"
+                  className="shipping-edit-btn no-print"
+                  onClick={startEditingShipping}
+                  title="მისამართის რედაქტირება"
+                  aria-label="მისამართის რედაქტირება"
+                >
+                  <Pencil size={16} />
+                </button>
+              )}
+            </div>
+            {isEditingShipping ? (
+              <div className="shipping-edit-form no-print">
+                {(
+                  [
+                    ["address", "მისამართი", true],
+                    ["city", "ქალაქი", true],
+                    ["postalCode", "საფოსტო კოდი", false],
+                    ["country", "ქვეყანა", true],
+                    ["phoneNumber", "ტელეფონი", true],
+                  ] as const
+                ).map(([field, label, required]) => (
+                  <label key={field} className="shipping-edit-field">
+                    <span>
+                      {label}
+                      {required && " *"}
+                    </span>
+                    <input
+                      type={field === "phoneNumber" ? "tel" : "text"}
+                      value={shippingForm[field]}
+                      maxLength={300}
+                      onChange={(event) =>
+                        setShippingForm((prev) => ({
+                          ...prev,
+                          [field]: event.target.value,
+                        }))
+                      }
+                    />
+                  </label>
+                ))}
+                <div className="shipping-edit-actions">
+                  <button
+                    type="button"
+                    className="shipping-edit-cancel"
+                    onClick={() => setIsEditingShipping(false)}
+                    disabled={isSavingShipping}
+                  >
+                    გაუქმება
+                  </button>
+                  <button
+                    type="button"
+                    className="shipping-edit-save"
+                    onClick={saveShipping}
+                    disabled={isSavingShipping}
+                  >
+                    {isSavingShipping ? "ინახება..." : "შენახვა"}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <p>
+                  <strong>{t("adminOrders.address")}:</strong>{" "}
+                  {shipping.address}, {shipping.city}
+                  {shipping.postalCode ? `, ${shipping.postalCode}` : ""},{" "}
+                  {shipping.country}
+                </p>
+                <p>
+                  <strong>{t("adminOrders.phone")}:</strong>{" "}
+                  {shipping.phoneNumber}
+                </p>
+              </>
+            )}
             <div className={`alert ${order.isDelivered ? "success" : "error"}`}>
               {order.isDelivered ? <CheckCircle2 /> : <XCircle />}
               <span>

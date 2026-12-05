@@ -10,7 +10,10 @@ import Image from "next/image";
 import { CartItem } from "@/types/cart";
 import "./FloatingCart.css";
 import { InstallmentPicker } from "@/components/installment-picker/installment-picker";
-import type { InstallmentMethod } from "@/lib/installment";
+import {
+  INSTALLMENT_MIN_AMOUNT,
+  type InstallmentMethod,
+} from "@/lib/installment";
 
 // Helper function to check if image is from Cloudinary
 const isCloudinaryImage = (src: string | undefined) =>
@@ -341,7 +344,7 @@ export function FloatingCart() {
                 </button>
               </div>
 
-              {totalPrice >= 100 && (
+              {totalPrice >= INSTALLMENT_MIN_AMOUNT && (
                 <button
                   className="floating-credo-btn"
                   onClick={() => setIsInstallmentPickerOpen(true)}

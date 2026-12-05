@@ -14,6 +14,13 @@ import Image from "next/image";
 // import { FaPaypal } from "react-icons/fa";
 // import { CreditCard } from "lucide-react";
 import "./payment-form.css";
+import { useCart } from "@/modules/cart/context/cart-context";
+import {
+  BOG_INSTALLMENT_MAX_AMOUNT,
+  BOG_INSTALLMENT_MIN_AMOUNT,
+  CREDO_MIN_AMOUNT,
+  getInstallmentFeeRate,
+} from "@/lib/installment";
 
 const formSchema = z.object({
   paymentMethod: z.enum(
@@ -32,6 +39,19 @@ export function PaymentForm() {
   const { user, isLoading } = useUser();
   const { t, language } = useLanguage();
   const [isMounted, setIsMounted] = useState(false);
+  const { items } = useCart();
+  const itemsTotal = items.reduce(
+    (total, item) => total + item.price * item.qty,
+    0,
+  );
+  // Credo: from 100 ₾. Bank of Georgia: 45 ₾ – 5,000 ₾ (incl. commission).
+  // Until the cart has loaded (total 0) keep both options enabled.
+  const isCredoDisabled = itemsTotal > 0 && itemsTotal < CREDO_MIN_AMOUNT;
+  const bogTotalWithFee =
+    itemsTotal * (1 + getInstallmentFeeRate("BogInstallment"));
+  const isBogInstallmentDisabled =
+    itemsTotal > 0 &&
+    (itemsTotal < BOG_INSTALLMENT_MIN_AMOUNT || bogTotalWithFee > BOG_INSTALLMENT_MAX_AMOUNT);
 
   useEffect(() => {
     setIsMounted(true);
@@ -62,6 +82,18 @@ export function PaymentForm() {
       );
     }
   }, [currentPaymentMethod, form]);
+
+  // If the preselected installment provider is not available for this
+  // amount, fall back to card payment.
+  const selectedMethod = form.watch("paymentMethod");
+  useEffect(() => {
+    if (
+      (selectedMethod === "CredoInstallment" && isCredoDisabled) ||
+      (selectedMethod === "BogInstallment" && isBogInstallmentDisabled)
+    ) {
+      form.setValue("paymentMethod", "BOG");
+    }
+  }, [selectedMethod, isCredoDisabled, isBogInstallmentDisabled, form]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     if (isLoading) {
@@ -210,7 +242,9 @@ export function PaymentForm() {
                   <div className="form-control">
                     <label
                       htmlFor="CredoInstallment"
-                      className="border rounded-lg p-4 cursor-pointer hover:border-primary block credo-payment-option"
+                      className={`border rounded-lg p-4 cursor-pointer hover:border-primary block credo-payment-option${
+                        isCredoDisabled ? " payment-option-disabled" : ""
+                      }`}
                       style={{
                         fontFamily: '"ALK Life", "Georgia", serif',
                       }}
@@ -220,6 +254,7 @@ export function PaymentForm() {
                         value="CredoInstallment"
                         id="CredoInstallment"
                         className="sr-only"
+                        disabled={isCredoDisabled}
                         {...form.register("paymentMethod")}
                       />
                       <div className="flex flex-col items-center space-y-2">
@@ -235,6 +270,13 @@ export function PaymentForm() {
                             ? "Credo Installment"
                             : "კრედო განვადება"}
                         </span>
+                        {isCredoDisabled && (
+                          <span className="payment-option-note">
+                            {language === "en"
+                              ? `Available from ${CREDO_MIN_AMOUNT} ₾`
+                              : `ხელმისაწვდომია ${CREDO_MIN_AMOUNT} ₾-დან`}
+                          </span>
+                        )}
                       </div>
                     </label>
                   </div>
@@ -244,7 +286,11 @@ export function PaymentForm() {
                   <div className="form-control">
                     <label
                       htmlFor="BogInstallment"
-                      className="border rounded-lg p-4 cursor-pointer hover:border-primary block bog-installment-payment-option"
+                      className={`border rounded-lg p-4 cursor-pointer hover:border-primary block bog-installment-payment-option${
+                        isBogInstallmentDisabled
+                          ? " payment-option-disabled"
+                          : ""
+                      }`}
                       style={{
                         fontFamily: '"ALK Life", "Georgia", serif',
                       }}
@@ -254,21 +300,29 @@ export function PaymentForm() {
                         value="BogInstallment"
                         id="BogInstallment"
                         className="sr-only"
+                        disabled={isBogInstallmentDisabled}
                         {...form.register("paymentMethod")}
                       />
                       <div className="flex flex-col items-center space-y-2">
                         <Image
-                          src="/bog-nawil-nawil-dark.png"
-                          alt="საქართველოს ბანკი - ნაწილ-ნაწილ"
-                          width={115}
+                          src="/bog-logo-white.svg"
+                          alt="საქართველოს ბანკი"
+                          width={169}
                           height={30}
                           className="bog-installment-logo"
                         />
                         <span className="text-sm font-medium">
                           {language === "en"
-                            ? "Bank of Georgia - pay in parts"
-                            : "საქართველოს ბანკი - ნაწილ-ნაწილ გადახდა"}
+                            ? "Bank of Georgia Installment"
+                            : "საქართველოს ბანკის განვადება"}
                         </span>
+                        {isBogInstallmentDisabled && (
+                          <span className="payment-option-note">
+                            {language === "en"
+                              ? `Available for ${BOG_INSTALLMENT_MIN_AMOUNT} – ${BOG_INSTALLMENT_MAX_AMOUNT} ₾`
+                              : `ხელმისაწვდომია ${BOG_INSTALLMENT_MIN_AMOUNT} – ${BOG_INSTALLMENT_MAX_AMOUNT} ₾`}
+                          </span>
+                        )}
                       </div>
                     </label>
                   </div>

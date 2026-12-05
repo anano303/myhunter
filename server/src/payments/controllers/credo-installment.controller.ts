@@ -138,7 +138,11 @@ export class CredoInstallmentController {
         id: orderCode,
         status: 'credo_installment_pending',
         update_time: new Date().toISOString(),
-        email_address: order.shippingDetails?.email || '',
+        // email_address is required by the schema; shippingDetails has no email.
+        email_address:
+          (order.user as any)?.email ||
+          (order.shippingDetails as any)?.email ||
+          'unknown@unknown.com',
       };
       await order.save();
 

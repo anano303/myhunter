@@ -13,6 +13,10 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { SavedAddress } from "@/types";
 
 import "./shipping-form.css";
+import {
+  formatPickupOrderAddress,
+  usePickupAddress,
+} from "@/lib/pickup-address";
 
 interface ShippingFormData {
   deliveryType: "pickup" | "delivery";
@@ -31,6 +35,7 @@ export function ShippingForm() {
   const { toast } = useToast();
   const { user, isLoading } = useUser();
   const { t, language } = useLanguage();
+  const { pickup } = usePickupAddress();
   const [isMounted, setIsMounted] = useState(false);
   const [selectedAddressId, setSelectedAddressId] = useState<string>("");
   const [isNewAddress, setIsNewAddress] = useState(false);
@@ -177,8 +182,7 @@ export function ShippingForm() {
         // თვითგატანა
         shippingData = {
           deliveryType: "pickup",
-          address:
-            "თვითგატანა - თბილისი,ვასილ კაკაბაძის ქ. N8, სამუშაო დღეებში 20:00-დან 22:00-მდე",
+          address: formatPickupOrderAddress(pickup),
           city: "თბილისი",
           country: "GE",
           phoneNumber: data.phoneNumber,
@@ -321,18 +325,22 @@ export function ShippingForm() {
             </h3>
             <p>
               <strong>{language === "ge" ? "მისამართი:" : "Address:"}</strong>{" "}
-              თბილისი, ვასილ კაკაბაძის ქ. N8
+              {pickup.address}
             </p>
-            <p>
-              <strong>
-                {language === "ge" ? "სამუშაო საათები:" : "Working Hours:"}
-              </strong>{" "}
-              სამუშაო დღეებში 20:00 - 22:00
-            </p>
-            <p>
-              <strong>{language === "ge" ? "ტელეფონი:" : "Phone:"}</strong> +995
-              577 02 77 00
-            </p>
+            {pickup.hours && (
+              <p>
+                <strong>
+                  {language === "ge" ? "სამუშაო საათები:" : "Working Hours:"}
+                </strong>{" "}
+                {pickup.hours}
+              </p>
+            )}
+            {pickup.phone && (
+              <p>
+                <strong>{language === "ge" ? "ტელეფონი:" : "Phone:"}</strong>{" "}
+                {pickup.phone}
+              </p>
+            )}
           </div>
         )}
 

@@ -170,8 +170,97 @@
   flex-shrink: 0;
 }
 
-.footer-bog-logo {
+/* Admin-editable installment terms */
+.installment-terms-panel {
+  position: relative;
+}
+
+.installment-terms-edit {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #d0d7e2;
+  border-radius: 50%;
+  background: #fff;
+  color: #142033;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.installment-terms-edit:hover {
+  background: #142033;
+  color: #fff;
+}
+
+.installment-terms-editor textarea {
+  width: 100%;
+  min-height: 320px;
+  padding: 12px;
+  border: 1px solid #c9d1dc;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #142033;
+  resize: vertical;
+}
+
+.installment-terms-editor-help {
+  font-size: 13px;
+  color: #555;
+}
+
+.installment-terms-editor-help code {
+  padding: 1px 4px;
   border-radius: 4px;
+  background: #eef1f5;
+  font-size: 12px;
+}
+
+.installment-terms-editor-error {
+  color: #c62828;
+  font-size: 14px;
+}
+
+.installment-terms-editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.installment-terms-editor-actions button {
+  padding: 8px 18px;
+  border-radius: 6px;
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.installment-terms-editor-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.installment-terms-editor-cancel {
+  border: 1px solid #c9d1dc;
+  background: #fff;
+  color: #142033;
+}
+
+.installment-terms-editor-save {
+  border: 1px solid #142033;
+  background: #142033;
+  color: #fff;
 }
 
 .installment-bank-tabs {
@@ -210,8 +299,8 @@
 }
 
 .installment-bank-tab.bog.active {
-  border-color: #7600d9;
-  box-shadow: 0 4px 14px rgba(118, 0, 217, 0.2);
+  border-color: #ff6022;
+  box-shadow: 0 4px 14px rgba(255, 96, 34, 0.2);
 }
 
 .installment-bank-tab-logo {
@@ -221,8 +310,8 @@
 }
 
 .installment-highlight.installment-highlight-bog {
-  background: #f3e8fd;
-  color: #5a00a6;
+  background: #fff1ea;
+  color: #c2410c;
 }
 
 @media (max-width: 480px) {

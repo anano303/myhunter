@@ -11,7 +11,10 @@ import { fetchWithAuth } from "@/lib/fetch-with-auth";
 import { useUser } from "@/modules/auth/hooks/use-user";
 import { useState } from "react";
 import { InstallmentPicker } from "@/components/installment-picker/installment-picker";
-import type { InstallmentMethod } from "@/lib/installment";
+import {
+  INSTALLMENT_MIN_AMOUNT,
+  type InstallmentMethod,
+} from "@/lib/installment";
 import "./cart-page.css";
 import { Color } from "@/types";
 import { useCheckout } from "@/modules/checkout/context/checkout-context";
@@ -123,7 +126,7 @@ export function CartPage() {
               <button className="checkout-button" onClick={handleCheckout}>
                 {t("cart.checkout")}
               </button>
-              {subtotal >= 100 && (
+              {subtotal >= INSTALLMENT_MIN_AMOUNT && (
                 <button
                   className="cart-credo-button"
                   onClick={() => setIsInstallmentPickerOpen(true)}

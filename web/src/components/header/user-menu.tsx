@@ -8,6 +8,7 @@ import { Role } from "@/types/role";
 import { useAuth } from "@/hooks/use-auth";
 import { useLanguage } from "@/hooks/LanguageContext";
 import iconAuth from "../../assets/Images/Vector.png";
+import { X } from "lucide-react";
 
 // Add a style object for the FiraGo font
 const userMenuStyles = {
@@ -106,6 +107,15 @@ export default function UserMenu({ onNavigate }: { onNavigate?: () => void }) {
         </button>
         {isOpen && (
           <div className="dropdown-menu">
+            {/* Full-screen on mobile, so it needs its own close button */}
+            <button
+              type="button"
+              className="dropdown-close-btn"
+              aria-label="დახურვა"
+              onClick={() => setIsOpen(false)}
+            >
+              <X size={24} />
+            </button>
             <div className="dropdown-label">{t("navigation.profile")}</div>
             <hr />
             <Link

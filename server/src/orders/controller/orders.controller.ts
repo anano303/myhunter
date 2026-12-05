@@ -68,6 +68,23 @@ export class OrdersController {
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.Admin)
+  @Put(':id/shipping')
+  async updateOrderShipping(
+    @Param('id') id: string,
+    @Body()
+    body: {
+      address?: string;
+      city?: string;
+      postalCode?: string;
+      country?: string;
+      phoneNumber?: string;
+    },
+  ) {
+    return this.ordersService.updateShippingDetails(id, body);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.Admin)
   @Put(':id/deliver')
   async updateOrderDelivery(@Param('id') id: string) {
     return this.ordersService.updateDelivered(id);

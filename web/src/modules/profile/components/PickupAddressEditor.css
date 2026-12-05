@@ -1,0 +1,112 @@
+.pickup-address-editor {
+  margin-bottom: 24px;
+  padding: 18px 20px;
+  border: 1px solid rgba(244, 140, 6, 0.5);
+  border-radius: 12px;
+  background: rgba(244, 140, 6, 0.06);
+}
+
+.pickup-address-editor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.pickup-address-editor-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.pickup-address-editor-badge {
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #f48c06;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.pickup-address-editor-edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #d0d7e2;
+  border-radius: 50%;
+  background: #fff;
+  color: #142033;
+  cursor: pointer;
+}
+
+.pickup-address-editor-edit:hover {
+  background: #142033;
+  color: #fff;
+}
+
+.pickup-address-editor-view p {
+  margin: 4px 0;
+}
+
+.pickup-address-editor-note {
+  margin-top: 10px !important;
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
+.pickup-address-editor-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pickup-address-editor-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+
+.pickup-address-editor-form input {
+  padding: 9px 12px;
+  border: 1px solid #c9d1dc;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+
+.pickup-address-editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.pickup-address-editor-actions button {
+  padding: 8px 18px;
+  border-radius: 6px;
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pickup-address-editor-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pickup-address-editor-actions .cancel {
+  border: 1px solid #c9d1dc;
+  background: #fff;
+  color: #142033;
+}
+
+.pickup-address-editor-actions .save {
+  border: 1px solid #142033;
+  background: #142033;
+  color: #fff;
+}

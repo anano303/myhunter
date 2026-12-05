@@ -265,25 +265,37 @@ input[type="radio"].sr-only {
   object-fit: contain;
 }
 
-/* Bank of Georgia "ნაწილ-ნაწილ" – colors from the BOG button guideline */
+/* Bank of Georgia – brand orange from the official BOG logo */
 .bog-installment-payment-option {
-  background: #7600d9;
-  border-color: #7600d9;
+  background: #ff6022;
+  border-color: #ff6022;
   color: #fff;
 }
 
 .bog-installment-payment-option:hover,
 .bog-installment-payment-option:has(input:checked) {
-  background: #6200b5;
-  border-color: #c9a0f5;
+  background: #e5501a;
+  border-color: #ffb08f;
   color: #fff;
-  box-shadow: 0 4px 14px rgba(118, 0, 217, 0.4);
+  box-shadow: 0 4px 14px rgba(255, 96, 34, 0.4);
 }
 
 .bog-installment-logo {
   height: 30px;
   width: auto;
   object-fit: contain;
+}
+
+.payment-option-disabled,
+.payment-option-disabled:hover {
+  cursor: not-allowed;
+  opacity: 0.5;
+  box-shadow: none;
+}
+
+.payment-option-note {
+  font-size: 0.75rem;
+  opacity: 0.9;
 }
 
 /* Responsive adjustments */

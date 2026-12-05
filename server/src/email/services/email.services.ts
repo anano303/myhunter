@@ -1,4 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { InjectConnection } from '@nestjs/mongoose';
+import { Connection } from 'mongoose';
 
 import * as nodemailer from 'nodemailer';
 
@@ -6,8 +8,32 @@ import * as nodemailer from 'nodemailer';
 export class EmailService {
   private transporter;
   private emailFrom: string;
+  private adminEmailCache: { value: string; expires: number } | null = null;
 
-  constructor() {
+  /**
+   * Where admin notifications are sent. An admin can change it from the
+   * profile page (stored in "sitecontents", key "admin-email");
+   * otherwise ADMIN_EMAIL from .env is used.
+   */
+  private async getAdminEmail(): Promise<string> {
+    const fallback = process.env.ADMIN_EMAIL || 'ssbbmarket@gmail.com';
+    if (this.adminEmailCache && this.adminEmailCache.expires > Date.now()) {
+      return this.adminEmailCache.value;
+    }
+    let value = fallback;
+    try {
+      const doc = await this.connection
+        ?.collection('sitecontents')
+        .findOne({ key: 'admin-email' });
+      if (doc?.content) value = String(doc.content);
+    } catch (error) {
+      console.error('Could not read admin email setting:', error?.message);
+    }
+    this.adminEmailCache = { value, expires: Date.now() + 60 * 1000 };
+    return value;
+  }
+
+  constructor(@Optional() @InjectConnection() private connection?: Connection) {
     console.log('🔧 EmailService constructor called');
 
     // Runtime-ში ვკითხულობთ env ცვლადებს
@@ -303,7 +329,7 @@ export class EmailService {
     console.log('🚀 ATTEMPTING TO SEND ADMIN EMAIL:', {
       orderId: orderIdentifier,
       customerEmail: orderData.customerEmail,
-      adminEmail: process.env.ADMIN_EMAIL,
+      adminEmail: await this.getAdminEmail(),
     });
 
     try {
@@ -325,7 +351,7 @@ export class EmailService {
         .join('');
 
       // Admin email - send to store management
-      const adminEmail = process.env.ADMIN_EMAIL || 'ssbbmarket@gmail.com';
+      const adminEmail = await this.getAdminEmail();
 
       console.log('📧 SENDING EMAIL FROM:', this.getFromEmail());
       console.log('📧 SENDING EMAIL TO:', adminEmail);
@@ -479,7 +505,7 @@ export class EmailService {
     subject: string;
     message: string;
   }) {
-    const adminEmail = process.env.ADMIN_EMAIL || 'ssbbmarket@gmail.com';
+    const adminEmail = await this.getAdminEmail();
 
     console.log('📧 Sending contact form email to admin:', adminEmail);
 
@@ -652,7 +678,7 @@ export class EmailService {
     currentStock: number;
     variantInfo?: string;
   }) {
-    const adminEmail = process.env.ADMIN_EMAIL || 'ssbbmarket@gmail.com';
+    const adminEmail = await this.getAdminEmail();
     const baseUrl =
       process.env.ALLOWED_ORIGINS?.split(',')[0]?.trim() ||
       'https://www.myhunter.ge';

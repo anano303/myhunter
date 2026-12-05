@@ -558,3 +558,28 @@
     transform: translateY(0);
   }
 }
+
+/* Close (X) button – only on mobile, where the menu is full-screen */
+.dropdown-menu > .dropdown-close-btn {
+  display: none;
+}
+
+@media screen and (max-width: 768px) {
+  .dropdown-menu > .dropdown-close-btn {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    cursor: pointer;
+  }
+}

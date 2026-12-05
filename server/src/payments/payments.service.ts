@@ -203,8 +203,8 @@ export class PaymentsService {
   }
 
   /**
-   * Bank of Georgia "ნაწილ-ნაწილ" / installment (Payments API, payment_method
-   * "bnpl" by default, "bog_loan" via BOG_INSTALLMENT_PAYMENT_METHOD).
+   * Bank of Georgia online installment (Payments API, payment_method
+   * "bog_loan" by default, "bnpl" via BOG_INSTALLMENT_PAYMENT_METHOD).
    * The order total already includes the installment commission (see
    * INSTALLMENT_FEE_RATES in OrdersService). The loan type defaults to "zero"
    * (0% installment) and can be changed with BOG_INSTALLMENT_LOAN_TYPE.
@@ -237,12 +237,13 @@ export class PaymentsService {
       Math.round((value + Number.EPSILON) * 100) / 100;
     const totalAmount = round(Number(order.totalPrice || 0));
 
-    // "bnpl" = BOG "ნაწილ-ნაწილ" (4 parts, 0%), "bog_loan" = standard installment.
+    // "bog_loan" = online installment (default). "bnpl" = "ნაწილ-ნაწილ",
+    // only used when BOG_INSTALLMENT_PAYMENT_METHOD=bnpl is set.
     const configuredMethod = this.configService.get<string>(
       'BOG_INSTALLMENT_PAYMENT_METHOD',
     );
-    const bogPaymentMethod =
-      configuredMethod === 'bog_loan' ? 'bog_loan' : 'bnpl';
+    const bogPaymentMethod: 'bnpl' | 'bog_loan' =
+      configuredMethod === 'bnpl' ? 'bnpl' : 'bog_loan';
     const limits = BOG_INSTALLMENT_LIMITS[bogPaymentMethod];
     const productName =
       bogPaymentMethod === 'bnpl'
@@ -319,14 +320,11 @@ export class PaymentsService {
     };
 
     const externalOrderId = uuidv4();
-    const loanType =
-      this.configService.get<string>('BOG_INSTALLMENT_LOAN_TYPE') || 'zero';
-    const loanMonthRaw = this.configService.get<string>(
-      'BOG_INSTALLMENT_MONTH',
-    );
-    const loanMonth = loanMonthRaw ? Number(loanMonthRaw) : undefined;
-
-    const payload = {
+    // BOG requires both type and month. Verified against the live API:
+    // - "zero" is only allowed for bnpl ("bog_loan can not have type zero")
+    // - bog_loan accepts "standard" (interest-bearing for the customer)
+    // - bnpl ("ნაწილ-ნაწილ") is 4 equal parts
+    const buildPayload = (method: 'bnpl' | 'bog_loan') => ({
       callback_url: this.configService.get('BOG_CALLBACK_URL'),
       capture: 'automatic',
       external_order_id: externalOrderId,
@@ -335,11 +333,12 @@ export class PaymentsService {
         total_amount: totalAmount,
         basket: finalBasket,
       },
-      payment_method: [bogPaymentMethod],
+      payment_method: [method],
       config: {
         loan: {
-          type: loanType,
-          ...(loanMonth ? { month: loanMonth } : {}),
+          type: method === 'bnpl' ? 'zero' : 'standard',
+          // Preselected term; the customer can change it on the BOG page.
+          month: method === 'bnpl' ? 4 : 6,
         },
       },
       ttl: 60,
@@ -351,7 +350,13 @@ export class PaymentsService {
           data.failUrl || 'https://myhunter.ge/checkout/fail',
         ),
       },
-    };
+    });
+
+    // With bnpl configured, try it first and fall back to the standard
+    // installment if BOG has not enabled it for this merchant
+    // ("Unable to configure payment method: bnpl").
+    const attempts: Array<'bnpl' | 'bog_loan'> =
+      bogPaymentMethod === 'bog_loan' ? ['bog_loan'] : ['bnpl', 'bog_loan'];
 
     // Persist the ids before redirecting so the callback can find the order.
     order.externalOrderId = externalOrderId;
@@ -359,43 +364,72 @@ export class PaymentsService {
       id: externalOrderId,
       status: 'bog_installment_pending',
       update_time: new Date().toISOString(),
-      email_address: order.shippingDetails?.email || '',
+      // email_address is required by the schema; shippingDetails has no email.
+      email_address:
+        (order.user as any)?.email ||
+        (order.shippingDetails as any)?.email ||
+        'unknown@unknown.com',
     };
     await order.save();
 
+    let token: string;
     try {
-      const token = await this.getToken();
-      const response = await axios.post<BogPaymentResponse>(
-        'https://api.bog.ge/payments/v1/ecommerce/orders',
-        payload,
-        {
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-            'Accept-Language': 'ka',
-            'Idempotency-Key': uuidv4(),
-          },
-        },
-      );
-
-      order.bogOrderId = response.data.id;
-      await order.save();
-
-      return {
-        redirectUrl: response.data._links.redirect.href,
-        bogOrderId: response.data.id,
-      };
-    } catch (error) {
-      const details = axios.isAxiosError(error)
-        ? JSON.stringify(error.response?.data)
-        : error instanceof Error
-          ? error.message
-          : String(error);
-      console.error('BOG installment error:', details);
+      token = await this.getToken();
+    } catch {
       throw new BadRequestException(
         'საქართველოს ბანკის განვადება ვერ შეიქმნა. გთხოვთ სცადოთ მოგვიანებით.',
       );
     }
+
+    for (const method of attempts) {
+      try {
+        const response = await axios.post<BogPaymentResponse>(
+          'https://api.bog.ge/payments/v1/ecommerce/orders',
+          buildPayload(method),
+          {
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+              'Accept-Language': 'ka',
+              'Idempotency-Key': uuidv4(),
+            },
+          },
+        );
+
+        order.bogOrderId = response.data.id;
+        await order.save();
+
+        return {
+          redirectUrl: response.data._links.redirect.href,
+          bogOrderId: response.data.id,
+        };
+      } catch (error) {
+        const details = axios.isAxiosError(error)
+          ? JSON.stringify(error.response?.data)
+          : error instanceof Error
+            ? error.message
+            : String(error);
+        console.error(`BOG installment error (${method}):`, details);
+
+        const methodNotEnabled = details.includes(
+          'Unable to configure payment method',
+        );
+        if (methodNotEnabled && method !== attempts[attempts.length - 1]) {
+          console.warn(
+            `BOG payment method "${method}" is not enabled for this merchant, trying the next one`,
+          );
+          continue;
+        }
+
+        throw new BadRequestException(
+          'საქართველოს ბანკის განვადება ვერ შეიქმნა. გთხოვთ სცადოთ მოგვიანებით.',
+        );
+      }
+    }
+
+    throw new BadRequestException(
+      'საქართველოს ბანკის განვადება ვერ შეიქმნა. გთხოვთ სცადოთ მოგვიანებით.',
+    );
   }
 
   async getPaymentStatus(orderId: string): Promise<any> {

@@ -46,14 +46,13 @@ export default function Header() {
           </div>
         </div>
 
-        {/* Mobile Navigation Toggle */}
-        <div className="mobile-nav-btn" onClick={toggleNav}>
-          {isNavOpen ? (
-            <X className="nav-close-icon" size={24} />
-          ) : (
+        {/* Mobile Navigation Toggle – hidden while the menu is open,
+            the side menu has its own close (X) button */}
+        {!isNavOpen && (
+          <div className="mobile-nav-btn" onClick={toggleNav}>
             <span className="hamburger-icon">☰</span>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* New side navigation menu with your original links */}
         <nav className={`side-nav ${isNavOpen ? "open" : ""}`}>

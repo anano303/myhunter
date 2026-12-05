@@ -1,6 +1,7 @@
 "use client";
 
 import { AddressManager } from "@/modules/profile/components/AddressManager";
+import { PickupAddressEditor } from "@/modules/profile/components/PickupAddressEditor";
 import { useLanguage } from "@/hooks/LanguageContext";
 import "./addresses.css";
 
@@ -17,6 +18,7 @@ export default function AddressesPage() {
             : "Manage your delivery addresses"}
         </p>
       </div>
+      <PickupAddressEditor />
       <AddressManager />
     </div>
   );

@@ -24,7 +24,10 @@ import { ReviewForm } from "./review-form";
 import { ProductReviews } from "./product-reviews";
 import ProductSchema from "@/components/ProductSchema";
 import { InstallmentPicker } from "@/components/installment-picker/installment-picker";
-import type { InstallmentMethod } from "@/lib/installment";
+import {
+  INSTALLMENT_MIN_AMOUNT,
+  type InstallmentMethod,
+} from "@/lib/installment";
 
 // Custom AddToCartButton component that uses the cart context
 function AddToCartButton({
@@ -869,7 +872,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
               price={finalPrice}
               disabled={isSelectionDisabled}
             />
-            {!isOutOfStock && finalPrice >= 100 && (
+            {!isOutOfStock && finalPrice >= INSTALLMENT_MIN_AMOUNT && (
               <button
                 className="product-credo-button"
                 onClick={() => setIsInstallmentPickerOpen(true)}

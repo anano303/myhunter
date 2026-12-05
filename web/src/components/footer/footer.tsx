@@ -4,16 +4,95 @@ import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import logo from "../../assets/Images/logo.png";
+import { Pencil } from "lucide-react";
 import { useLanguage } from "@/hooks/LanguageContext";
+import { useAuth } from "@/hooks/use-auth";
+import { Role } from "@/types/role";
+import { getSiteContent, updateSiteContent } from "@/lib/site-content";
+import { SimpleMarkup } from "./simple-markup";
+import {
+  DEFAULT_INSTALLMENT_TERMS,
+  INSTALLMENT_TERMS_KEYS,
+  type InstallmentBank,
+} from "./installment-terms-defaults";
 import "./footer.css";
 
 export default function Footer() {
   const { t } = useLanguage();
+  const { user } = useAuth();
+  const isAdmin = user?.role === Role.Admin;
   const [isInstallmentModalOpen, setIsInstallmentModalOpen] =
     React.useState(false);
-  const [selectedBank, setSelectedBank] = React.useState<"credo" | "bog">(
-    "bog",
-  );
+  const [selectedBank, setSelectedBank] =
+    React.useState<InstallmentBank>("bog");
+  // Saved terms from the database; null = not saved yet (use the default).
+  const [savedTerms, setSavedTerms] = React.useState<
+    Record<InstallmentBank, string | null>
+  >({ bog: null, credo: null });
+  const [termsLoaded, setTermsLoaded] = React.useState(false);
+  const [isEditing, setIsEditing] = React.useState(false);
+  const [draft, setDraft] = React.useState("");
+  const [isSaving, setIsSaving] = React.useState(false);
+  const [saveError, setSaveError] = React.useState<string | null>(null);
+
+  const termsText =
+    savedTerms[selectedBank] ?? DEFAULT_INSTALLMENT_TERMS[selectedBank];
+
+  React.useEffect(() => {
+    if (!isInstallmentModalOpen || termsLoaded) return;
+    let cancelled = false;
+    (async () => {
+      const banks: InstallmentBank[] = ["bog", "credo"];
+      const results = await Promise.allSettled(
+        banks.map((bank) => getSiteContent(INSTALLMENT_TERMS_KEYS[bank])),
+      );
+      if (cancelled) return;
+      const next: Record<InstallmentBank, string | null> = {
+        bog: null,
+        credo: null,
+      };
+      results.forEach((result, index) => {
+        if (result.status === "fulfilled") {
+          next[banks[index]] = result.value.content;
+        }
+      });
+      setSavedTerms(next);
+      setTermsLoaded(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isInstallmentModalOpen, termsLoaded]);
+
+  const closeInstallmentModal = () => {
+    setIsInstallmentModalOpen(false);
+    setIsEditing(false);
+    setSaveError(null);
+  };
+
+  const startEditing = () => {
+    setDraft(termsText);
+    setSaveError(null);
+    setIsEditing(true);
+  };
+
+  const saveTerms = async () => {
+    setIsSaving(true);
+    setSaveError(null);
+    try {
+      const result = await updateSiteContent(
+        INSTALLMENT_TERMS_KEYS[selectedBank],
+        draft,
+      );
+      setSavedTerms((prev) => ({ ...prev, [selectedBank]: result.content }));
+      setIsEditing(false);
+    } catch (error) {
+      console.error("Failed to save installment terms:", error);
+      setSaveError("შენახვა ვერ მოხერხდა. სცადეთ თავიდან.");
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   React.useEffect(() => {
     if (!isInstallmentModalOpen) return;
@@ -21,6 +100,7 @@ export default function Footer() {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setIsInstallmentModalOpen(false);
+        setIsEditing(false);
       }
     };
 
@@ -99,9 +179,9 @@ export default function Footer() {
               className="footer-installment-logo"
             />
             <img
-              src="/bog-nawil-nawil-dark.png"
-              alt="საქართველოს ბანკი - ნაწილ-ნაწილ"
-              className="footer-installment-logo footer-bog-logo"
+              src="/bog-logo-white.svg"
+              alt="საქართველოს ბანკი"
+              className="footer-installment-logo"
             />
             <span>განვადების პირობები</span>
           </span>
@@ -124,7 +204,7 @@ export default function Footer() {
       {isInstallmentModalOpen && (
         <div
           className="installment-modal-backdrop"
-          onClick={() => setIsInstallmentModalOpen(false)}
+          onClick={closeInstallmentModal}
         >
           <div
             className="installment-modal"
@@ -137,7 +217,7 @@ export default function Footer() {
               type="button"
               className="installment-modal-close"
               aria-label="Close installment terms"
-              onClick={() => setIsInstallmentModalOpen(false)}
+              onClick={closeInstallmentModal}
             >
               ×
             </button>
@@ -160,10 +240,13 @@ export default function Footer() {
                 className={`installment-bank-tab bog${
                   selectedBank === "bog" ? " active" : ""
                 }`}
-                onClick={() => setSelectedBank("bog")}
+                onClick={() => {
+                  setSelectedBank("bog");
+                  setIsEditing(false);
+                }}
               >
                 <img
-                  src="/bog-nawil-nawil.png"
+                  src="/bog-logo.svg"
                   alt=""
                   className="installment-bank-tab-logo"
                 />
@@ -176,7 +259,10 @@ export default function Footer() {
                 className={`installment-bank-tab credo${
                   selectedBank === "credo" ? " active" : ""
                 }`}
-                onClick={() => setSelectedBank("credo")}
+                onClick={() => {
+                  setSelectedBank("credo");
+                  setIsEditing(false);
+                }}
               >
                 <img
                   src="/dayavi.webp"
@@ -187,133 +273,69 @@ export default function Footer() {
               </button>
             </div>
 
-            {selectedBank === "credo" ? (
-              <div role="tabpanel">
-                <div className="installment-highlight">
-                  ✨ დაიყავი 3-4 თვემდე - სრულად უპროცენტოდ!
-                </div>
+            <div role="tabpanel" className="installment-terms-panel">
+              {isAdmin && !isEditing && (
+                <button
+                  type="button"
+                  className="installment-terms-edit"
+                  onClick={startEditing}
+                  title="პირობების რედაქტირება"
+                  aria-label="პირობების რედაქტირება"
+                >
+                  <Pencil size={16} />
+                </button>
+              )}
 
-                <p>
-                  MyHunter გთავაზობთ <strong>უპროცენტო განვადებას</strong> კრედო
-                  ბანკის მეშვეობით.
-                </p>
-
-                <h3>როგორ მუშაობს:</h3>
-                <ul>
-                  <li>
-                    Checkout-ში აირჩიეთ{" "}
-                    <strong>&quot;კრედო განვადება&quot;</strong>
-                  </li>
-                  <li>შეავსეთ განაცხადი კრედო ბანკის ვებ-გვერდზე</li>
-                  <li>დაელოდეთ დამტკიცებას, ჩვეულებრივ 1-3 სამუშაო დღე</li>
-                  <li>
-                    დამტკიცების შემდეგ ხელი მოაწერეთ ხელშეკრულებას ციფრულად
-                  </li>
-                  <li>
-                    ხელშეკრულების ხელმოწერის შემდეგ თქვენი შეკვეთა იგზავნება
-                  </li>
-                </ul>
-
-                <h3>პირობები:</h3>
-                <ul>
-                  <li>
-                    თანხა: <strong>100₾ - 12,500₾</strong>
-                  </li>
-                  <li>
-                    უპროცენტო ვადა: <strong>3-4 თვემდე 0%-ით</strong>
-                  </li>
-                  <li>უფრო გრძელი ვადაც შესაძლებელია პროცენტით</li>
-                  <li>
-                    თუ პროდუქტი 12,500₾-ზე მეტი ღირს, ბანკი ფარავს 12,500₾-მდე,
-                    დარჩენილს იხდით თქვენ
-                  </li>
-                  <li>
-                    უზრუნველყოფს: <strong>კრედო ბანკი</strong>
-                  </li>
-                  <li>საჭიროა იყოთ საქართველოს რეზიდენტი, მოქმედი პირადობით</li>
-                  <li> დამტკიცებული განვადების შემდეგ იგზავნება შეკვეთა</li>
-                  <li>
-                    {" "}
-                    გთხოვთ განვადების გაფორმებამდე გადაამოწმეთ არის თუ არა ნივთი
-                    მარაგში, ამავე ვებგვერდზე ჩათის გამოყენებით
-                  </li>
-                  <li>
-                    **შენიშვნა : განვადების გაცემის ერთჯერადი საკომისიო შეადგენს
-                    3%
-                  </li>
-                </ul>
-              </div>
-            ) : (
-              <div role="tabpanel">
-                <div className="installment-highlight installment-highlight-bog">
-                  ✨ ყიდულობ ახლა, იხდი შემდეგ თვეებში მართლა ნაწილ-ნაწილ!
-                </div>
-
-                <p>
-                  MyHunter გთავაზობთ <strong>ნაწილ-ნაწილ გადახდას</strong>{" "}
-                  საქართველოს ბანკის მეშვეობით.
-                </p>
-
-                <h3>როგორ მუშაობს:</h3>
-                <ul>
-                  <li>
-                    Checkout-ში აირჩიეთ{" "}
-                    <strong>
-                      &quot;საქართველოს ბანკი - ნაწილ-ნაწილ გადახდა&quot;
-                    </strong>
-                  </li>
-                  <li>
-                    გადახვალთ საქართველოს ბანკის გვერდზე და დაადასტურებთ მობაილ
-                    ან ინტერნეტ ბანკით, დაახლოებით 1 წუთში
-                  </li>
-                  <li>დადასტურების შემდეგ თქვენი შეკვეთა იგზავნება</li>
-                </ul>
-
-                <h3>პირობები:</h3>
-                <ul>
-                  <li>
-                    თანხა: <strong>45₾ - 5,000₾</strong>
-                  </li>
-                  <li>
-                    ვადა: <strong>4 თვე, თანაბარ 4 ნაწილად</strong>
-                  </li>
-                  <li>
-                    ეფექტური საპროცენტო განაკვეთი: <strong>0%</strong>
-                  </li>
-                  <li>პირველ შენატანს იხდით 1 თვის შემდეგ</li>
-                  <li>
-                    ხელმისაწვდომია საქართველოს ბანკის მომხმარებლისთვის, რომელსაც
-                    აქვს წინასწარ დამტკიცებული ლიმიტი. ლიმიტს ნახავთ მობაილ
-                    ბანკში ან{" "}
-                    <a
-                      href="https://bankofgeorgia.ge/ka/retail/limits/bnpl"
-                      target="_blank"
-                      rel="noopener noreferrer"
+              {isEditing ? (
+                <div className="installment-terms-editor">
+                  <p className="installment-terms-editor-help">
+                    ფორმატი: <code>&gt; ტექსტი</code> - გამოყოფილი ზოლი,{" "}
+                    <code>## ტექსტი</code> - სათაური, <code>- ტექსტი</code> -
+                    სიის პუნქტი, <code>**ტექსტი**</code> - მუქი,{" "}
+                    <code>[ბმული](https://...)</code> - ბმული.
+                  </p>
+                  <textarea
+                    value={draft}
+                    onChange={(event) => setDraft(event.target.value)}
+                    rows={18}
+                    maxLength={20000}
+                    aria-label="განვადების პირობების ტექსტი"
+                  />
+                  {saveError && (
+                    <p className="installment-terms-editor-error">
+                      {saveError}
+                    </p>
+                  )}
+                  <div className="installment-terms-editor-actions">
+                    <button
+                      type="button"
+                      className="installment-terms-editor-cancel"
+                      onClick={() => setIsEditing(false)}
+                      disabled={isSaving}
                     >
-                      ბანკის ვებგვერდზე
-                    </a>
-                  </li>
-                  <li>
-                    უზრუნველყოფს: <strong>საქართველოს ბანკი</strong>.{" "}
-                    <a
-                      href="https://bankofgeorgia.ge/ka/retail/bnpl"
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      გაუქმება
+                    </button>
+                    <button
+                      type="button"
+                      className="installment-terms-editor-save"
+                      onClick={saveTerms}
+                      disabled={isSaving}
                     >
-                      სრული პირობები
-                    </a>
-                  </li>
-                  <li>
-                    გთხოვთ გაფორმებამდე გადაამოწმეთ არის თუ არა ნივთი მარაგში,
-                    ამავე ვებგვერდზე ჩათის გამოყენებით
-                  </li>
-                  <li>
-                    **შენიშვნა : ნაწილ-ნაწილ გადახდისას შეკვეთის ღირებულებას
-                    ემატება MyHunter-ის მომსახურების საკომისიო 5%
-                  </li>
-                </ul>
-              </div>
-            )}
+                      {isSaving ? "ინახება..." : "შენახვა"}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <SimpleMarkup
+                  text={termsText}
+                  highlightClassName={
+                    selectedBank === "bog"
+                      ? "installment-highlight installment-highlight-bog"
+                      : "installment-highlight"
+                  }
+                />
+              )}
+            </div>
           </div>
         </div>
       )}
