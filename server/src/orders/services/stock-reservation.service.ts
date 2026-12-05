@@ -66,7 +66,8 @@ export class StockReservationService {
             freshOrder.set('status', 'cancelled');
             freshOrder.set(
               'statusReason',
-              freshOrder.paymentMethod === 'CredoInstallment'
+              freshOrder.paymentMethod === 'CredoInstallment' ||
+                freshOrder.paymentMethod === 'BogInstallment'
                 ? 'განვადება არ დამტკიცდა - რეზერვაცია გაუქმდა'
                 : 'Stock reservation expired - payment not completed in time',
             );

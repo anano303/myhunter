@@ -9,6 +9,8 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { CartItem } from "@/types/cart";
 import "./FloatingCart.css";
+import { InstallmentPicker } from "@/components/installment-picker/installment-picker";
+import type { InstallmentMethod } from "@/lib/installment";
 
 // Helper function to check if image is from Cloudinary
 const isCloudinaryImage = (src: string | undefined) =>
@@ -16,6 +18,8 @@ const isCloudinaryImage = (src: string | undefined) =>
 
 export function FloatingCart() {
   const [isOpen, setIsOpen] = useState(false);
+  const [isInstallmentPickerOpen, setIsInstallmentPickerOpen] =
+    useState(false);
   const { items, removeItem, updateQuantity, totalItems } = useCart();
   const { setPaymentMethod } = useCheckout();
   const { t, language } = useLanguage();
@@ -156,8 +160,9 @@ export function FloatingCart() {
     setIsOpen(false);
   };
 
-  const handleGoToCredoCheckout = () => {
-    setPaymentMethod("CredoInstallment");
+  const handleGoToInstallmentCheckout = (method: InstallmentMethod) => {
+    setIsInstallmentPickerOpen(false);
+    setPaymentMethod(method);
     router.push("/checkout/shipping");
     setIsOpen(false);
   };
@@ -339,18 +344,16 @@ export function FloatingCart() {
               {totalPrice >= 100 && (
                 <button
                   className="floating-credo-btn"
-                  onClick={handleGoToCredoCheckout}
+                  onClick={() => setIsInstallmentPickerOpen(true)}
                 >
-                  <Image
-                    src="/dayavi.webp"
-                    alt="Credo განვადება"
-                    width={80}
-                    height={22}
-                    className="floating-credo-logo"
-                  />
                   <span>განვადება </span>
                 </button>
               )}
+              <InstallmentPicker
+                open={isInstallmentPickerOpen}
+                onClose={() => setIsInstallmentPickerOpen(false)}
+                onSelect={handleGoToInstallmentCheckout}
+              />
             </div>
           </div>
         </>

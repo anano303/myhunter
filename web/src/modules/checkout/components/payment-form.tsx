@@ -16,9 +16,12 @@ import Image from "next/image";
 import "./payment-form.css";
 
 const formSchema = z.object({
-  paymentMethod: z.enum(["PayPal", "Stripe", "BOG", "CredoInstallment"], {
-    required_error: "Please select a payment method.",
-  }),
+  paymentMethod: z.enum(
+    ["PayPal", "Stripe", "BOG", "CredoInstallment", "BogInstallment"],
+    {
+      required_error: "Please select a payment method.",
+    },
+  ),
 });
 
 export function PaymentForm() {
@@ -231,6 +234,34 @@ export function PaymentForm() {
                           {language === "en"
                             ? "Credo Installment"
                             : "კრედო განვადება"}
+                        </span>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+
+                <div className="form-item">
+                  <div className="form-control">
+                    <label
+                      htmlFor="BogInstallment"
+                      className="border rounded-lg p-4 cursor-pointer hover:border-primary block bog-installment-payment-option"
+                      style={{
+                        fontFamily: '"ALK Life", "Georgia", serif',
+                      }}
+                    >
+                      <input
+                        type="radio"
+                        value="BogInstallment"
+                        id="BogInstallment"
+                        className="sr-only"
+                        {...form.register("paymentMethod")}
+                      />
+                      <div className="flex flex-col items-center space-y-2">
+                        <span className="bog-installment-badge">BOG</span>
+                        <span className="text-sm font-medium">
+                          {language === "en"
+                            ? "Bank of Georgia Installment (0%)"
+                            : "საქართველოს ბანკის განვადება (0%)"}
                         </span>
                       </div>
                     </label>

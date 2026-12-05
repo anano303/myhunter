@@ -22,6 +22,13 @@ import { EmailService } from '@/email/services/email.services';
 import { ConfigService } from '@nestjs/config';
 import axios from 'axios';
 
+// Installment commission added on top of the order total, per provider.
+// Credo: 3%. Bank of Georgia 0% installment (commission paid by the customer): 5%.
+export const INSTALLMENT_FEE_RATES: Record<string, number> = {
+  CredoInstallment: 0.03,
+  BogInstallment: 0.05,
+};
+
 @Injectable()
 export class OrdersService {
   private readonly logger = new Logger(OrdersService.name);
@@ -110,14 +117,18 @@ export class OrdersService {
     shippingPrice: number | undefined,
     totalPrice: number | undefined,
   ): number | undefined {
-    if (paymentMethod !== 'CredoInstallment') {
+    const feeRate = paymentMethod
+      ? INSTALLMENT_FEE_RATES[paymentMethod]
+      : undefined;
+
+    if (!feeRate) {
       return totalPrice;
     }
 
     const baseTotal = this.roundCurrency(
       (itemsPrice || 0) + (taxPrice || 0) + (shippingPrice || 0),
     );
-    const installmentFee = this.roundCurrency(baseTotal * 0.03);
+    const installmentFee = this.roundCurrency(baseTotal * feeRate);
 
     return this.roundCurrency(baseTotal + installmentFee);
   }
@@ -344,7 +355,9 @@ export class OrdersService {
               stockReservationExpires:
                 paymentMethod === 'CredoInstallment'
                   ? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-                  : new Date(Date.now() + 10 * 60 * 1000),
+                  : paymentMethod === 'BogInstallment'
+                    ? new Date(Date.now() + 2 * 60 * 60 * 1000)
+                    : new Date(Date.now() + 10 * 60 * 1000),
             },
           ],
           { session },

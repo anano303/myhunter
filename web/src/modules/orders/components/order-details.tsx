@@ -12,6 +12,8 @@ import { PayPalButton } from "./paypal-button";
 import { StripeButton } from "./stripe-button";
 import { BOGButton } from "./bog-button";
 import { CredoInstallmentButton } from "./credo-installment-button";
+import { BogInstallmentButton } from "./bog-installment-button";
+import { getInstallmentFeeLabel, isInstallmentMethod } from "@/lib/installment";
 import "./order-details.css";
 import { useEffect } from "react";
 
@@ -53,7 +55,8 @@ export function OrderDetails({ order }: OrderDetailsProps) {
     if (
       !order.isPaid &&
       order.externalOrderId &&
-      order.paymentMethod === "BOG"
+      (order.paymentMethod === "BOG" ||
+        order.paymentMethod === "BogInstallment")
     ) {
       console.log("Checking payment status for order:", order._id);
       // Check after 2 seconds to allow user to see the page first
@@ -172,10 +175,10 @@ export function OrderDetails({ order }: OrderDetailsProps) {
       order.taxPrice
     ).toFixed(2),
   );
-  const installmentFeeLabel =
-    language === "en"
-      ? "Installment commission (3%)"
-      : "განვადების საკომისიო (3%)";
+  const installmentFeeLabel = getInstallmentFeeLabel(
+    order.paymentMethod,
+    language,
+  );
 
   // Helper function to get display name based on language
   const getDisplayName = (item: OrderItem) => {
@@ -404,7 +407,7 @@ export function OrderDetails({ order }: OrderDetailsProps) {
                 <span>{order.taxPrice.toFixed(2)} ₾</span>
               </div>
               */}
-              {order.paymentMethod === "CredoInstallment" &&
+              {isInstallmentMethod(order.paymentMethod) &&
                 installmentFee > 0 && (
                   <div className="summary-item">
                     <span>{installmentFeeLabel}</span>
@@ -481,6 +484,12 @@ export function OrderDetails({ order }: OrderDetailsProps) {
                       qty: item.qty,
                       price: item.price,
                     }))}
+                  />
+                ) : order.paymentMethod === "BogInstallment" ? (
+                  <BogInstallmentButton
+                    orderId={order._id}
+                    orderNumber={order.orderNumber}
+                    amount={order.totalPrice}
                   />
                 ) : (
                   <StripeButton orderId={order._id} amount={totalPriceInUSD} />

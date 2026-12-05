@@ -1,4 +1,11 @@
-import { Controller, Post, Body, Get, Param } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  Post,
+  Body,
+  Get,
+  Param,
+} from '@nestjs/common';
 import { PaymentsService } from './payments.service';
 
 @Controller('payments')
@@ -29,6 +36,18 @@ export class PaymentsController {
       console.error('BOG Payment Error:', error);
       throw error;
     }
+  }
+
+  @Post('bog/installment/create')
+  async createBogInstallment(
+    @Body() data: { orderId: string; successUrl?: string; failUrl?: string },
+  ) {
+    if (!data?.orderId) {
+      throw new BadRequestException('orderId is required');
+    }
+
+    const result = await this.paymentsService.createInstallmentPayment(data);
+    return { success: true, ...result };
   }
 
   @Get('bog/status/:orderId')

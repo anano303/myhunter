@@ -23,6 +23,8 @@ import { useCheckout } from "@/modules/checkout/context/checkout-context";
 import { ReviewForm } from "./review-form";
 import { ProductReviews } from "./product-reviews";
 import ProductSchema from "@/components/ProductSchema";
+import { InstallmentPicker } from "@/components/installment-picker/installment-picker";
+import type { InstallmentMethod } from "@/lib/installment";
 
 // Custom AddToCartButton component that uses the cart context
 function AddToCartButton({
@@ -356,6 +358,8 @@ export function ProductDetails({ product }: ProductDetailsProps) {
   const [quantity, setQuantity] = useState(1);
   const [isFullscreenOpen, setIsFullscreenOpen] = useState(false);
   const [isCredoProcessing, setIsCredoProcessing] = useState(false);
+  const [isInstallmentPickerOpen, setIsInstallmentPickerOpen] =
+    useState(false);
   const [selectedSize, setSelectedSize] = useState<string>("");
   const [selectedColor, setSelectedColor] = useState<string>("");
   const [selectedAgeGroup, setSelectedAgeGroup] = useState<string>("");
@@ -537,7 +541,10 @@ export function ProductDetails({ product }: ProductDetailsProps) {
     (product.colors && product.colors.length > 0 && !selectedColor) ||
     (product.ageGroups && product.ageGroups.length > 0 && !selectedAgeGroup);
 
-  const handleCredoProductCheckout = async () => {
+  const handleInstallmentProductCheckout = async (
+    method: InstallmentMethod,
+  ) => {
+    setIsInstallmentPickerOpen(false);
     if (isCredoProcessing || isSelectionDisabled) return;
 
     setIsCredoProcessing(true);
@@ -550,10 +557,10 @@ export function ProductDetails({ product }: ProductDetailsProps) {
         selectedAgeGroup,
         finalPrice,
       );
-      setPaymentMethod("CredoInstallment");
+      setPaymentMethod(method);
       router.push("/checkout/shipping");
     } catch (error) {
-      console.error("Credo product checkout error:", error);
+      console.error("Installment product checkout error:", error);
     } finally {
       setIsCredoProcessing(false);
     }
@@ -865,21 +872,19 @@ export function ProductDetails({ product }: ProductDetailsProps) {
             {!isOutOfStock && finalPrice >= 100 && (
               <button
                 className="product-credo-button"
-                onClick={handleCredoProductCheckout}
+                onClick={() => setIsInstallmentPickerOpen(true)}
                 disabled={isCredoProcessing || isSelectionDisabled}
               >
-                <Image
-                  src="/dayavi.webp"
-                  alt="Credo განვადება"
-                  width={88}
-                  height={24}
-                  className="product-credo-logo"
-                />
                 <span>
                   {isCredoProcessing ? "იტვირთება..." : "განვადება "}
                 </span>
               </button>
             )}
+            <InstallmentPicker
+              open={isInstallmentPickerOpen}
+              onClose={() => setIsInstallmentPickerOpen(false)}
+              onSelect={handleInstallmentProductCheckout}
+            />
           </div>
           {/* Fullscreen Image Modal */}
           {isFullscreenOpen && (

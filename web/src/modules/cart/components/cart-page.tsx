@@ -9,8 +9,9 @@ import { useLanguage } from "@/hooks/LanguageContext";
 import { useQuery } from "@tanstack/react-query";
 import { fetchWithAuth } from "@/lib/fetch-with-auth";
 import { useUser } from "@/modules/auth/hooks/use-user";
-import { useEffect } from "react";
-import Image from "next/image";
+import { useState } from "react";
+import { InstallmentPicker } from "@/components/installment-picker/installment-picker";
+import type { InstallmentMethod } from "@/lib/installment";
 import "./cart-page.css";
 import { Color } from "@/types";
 import { useCheckout } from "@/modules/checkout/context/checkout-context";
@@ -21,6 +22,8 @@ export function CartPage() {
   const { t, language } = useLanguage(); // Added language here
   const { user } = useUser();
   const { setPaymentMethod } = useCheckout();
+  const [isInstallmentPickerOpen, setIsInstallmentPickerOpen] =
+    useState(false);
 
   // Fetch all colors for proper nameEn support
   const { data: availableColors = [] } = useQuery<Color[]>({
@@ -70,8 +73,9 @@ export function CartPage() {
     router.push("/checkout/shipping");
   };
 
-  const handleCredoCheckout = () => {
-    setPaymentMethod("CredoInstallment");
+  const handleInstallmentCheckout = (method: InstallmentMethod) => {
+    setIsInstallmentPickerOpen(false);
+    setPaymentMethod(method);
     if (!user) {
       router.push("/login?redirect=/checkout/shipping");
       return;
@@ -122,18 +126,16 @@ export function CartPage() {
               {subtotal >= 100 && (
                 <button
                   className="cart-credo-button"
-                  onClick={handleCredoCheckout}
+                  onClick={() => setIsInstallmentPickerOpen(true)}
                 >
-                  <Image
-                    src="/dayavi.webp"
-                    alt="Credo განვადება"
-                    width={88}
-                    height={24}
-                    className="cart-credo-logo"
-                  />
-                  <span>განვადება 0%</span>
+                  <span>განვადება</span>
                 </button>
               )}
+              <InstallmentPicker
+                open={isInstallmentPickerOpen}
+                onClose={() => setIsInstallmentPickerOpen(false)}
+                onSelect={handleInstallmentCheckout}
+              />
             </div>
           </div>
         </div>

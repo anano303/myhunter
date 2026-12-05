@@ -5,6 +5,12 @@ import { useCheckout } from "../context/checkout-context";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 import { apiClient } from "@/lib/api-client";
+import {
+  getInstallmentFeeLabel,
+  getInstallmentFeeRate,
+  getInstallmentLabel,
+  isInstallmentMethod,
+} from "@/lib/installment";
 // import { TAX_RATE } from "@/config/constants";
 import { useLanguage } from "@/hooks/LanguageContext";
 import { useUser } from "@/modules/auth/hooks/use-user";
@@ -83,21 +89,14 @@ export function OrderReview() {
   // const taxPrice = Number((itemsPrice * TAX_RATE).toFixed(2));
   const taxPrice = 0; // საკომისიო დროებით გამორთული
   const baseTotalPrice = roundCurrency(itemsPrice + shippingPrice + taxPrice);
-  const installmentFee =
-    paymentMethod === "CredoInstallment"
-      ? roundCurrency(baseTotalPrice * 0.03)
-      : 0;
+  const installmentFee = roundCurrency(
+    baseTotalPrice * getInstallmentFeeRate(paymentMethod),
+  );
   const totalPrice = roundCurrency(baseTotalPrice + installmentFee);
-  const installmentFeeLabel =
-    language === "en"
-      ? "Installment commission (3%)"
-      : "განვადების საკომისიო (3%)";
-  const paymentMethodLabel =
-    paymentMethod === "CredoInstallment"
-      ? language === "en"
-        ? "Credo Installment"
-        : "კრედო განვადება"
-      : paymentMethod;
+  const installmentFeeLabel = getInstallmentFeeLabel(paymentMethod, language);
+  const paymentMethodLabel = isInstallmentMethod(paymentMethod)
+    ? getInstallmentLabel(paymentMethod, language)
+    : paymentMethod;
 
   // Helper to check for duplicate order submission
   const checkDuplicateOrder = (): boolean => {
@@ -266,7 +265,7 @@ export function OrderReview() {
             <strong>{t("checkout.method")}: </strong>
             {paymentMethodLabel}
           </p>
-          {paymentMethod === "CredoInstallment" && (
+          {isInstallmentMethod(paymentMethod) && (
             <p className="payment-method">
               განვადების განაცხადი შეივსება შეკვეთის შექმნის შემდეგ.
             </p>

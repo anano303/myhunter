@@ -1,9 +1,13 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import axios from 'axios';
 import { v4 as uuidv4 } from 'uuid';
 import { OrdersService } from '../orders/services/orders.service';
 import { EmailService } from '../email/services/email.services';
+
+// Limits set by Bank of Georgia for online installment.
+const BOG_INSTALLMENT_MIN_AMOUNT = 45;
+const BOG_INSTALLMENT_MAX_AMOUNT = 15000;
 
 interface BogTokenResponse {
   access_token: string;
@@ -188,6 +192,189 @@ export class PaymentsService {
     } catch (error) {
       console.error('BOG Service Error:', error.message);
       throw error;
+    }
+  }
+
+  /**
+   * Bank of Georgia online installment (Payments API, payment_method "bog_loan").
+   * The order total already includes the installment commission (see
+   * INSTALLMENT_FEE_RATES in OrdersService). The loan type defaults to "zero"
+   * (0% installment) and can be changed with BOG_INSTALLMENT_LOAN_TYPE.
+   * Payment confirmation arrives through the regular BOG callback
+   * (external_order_id -> updateOrderByExternalId).
+   */
+  async createInstallmentPayment(data: {
+    orderId: string;
+    successUrl?: string;
+    failUrl?: string;
+  }): Promise<{ redirectUrl: string; bogOrderId: string }> {
+    const order = await this.ordersService.findById(data.orderId);
+
+    if (!order) {
+      throw new BadRequestException('Order not found');
+    }
+    if (order.isPaid) {
+      throw new BadRequestException('Order is already paid');
+    }
+    if (order.status === 'cancelled') {
+      throw new BadRequestException('Order is cancelled');
+    }
+    if (order.paymentMethod !== 'BogInstallment') {
+      throw new BadRequestException(
+        'Order payment method is not Bank of Georgia installment',
+      );
+    }
+
+    const round = (value: number) =>
+      Math.round((value + Number.EPSILON) * 100) / 100;
+    const totalAmount = round(Number(order.totalPrice || 0));
+
+    if (totalAmount < BOG_INSTALLMENT_MIN_AMOUNT) {
+      throw new BadRequestException(
+        `საქართველოს ბანკის განვადების მინიმალური თანხაა ${BOG_INSTALLMENT_MIN_AMOUNT} ₾`,
+      );
+    }
+    if (totalAmount > BOG_INSTALLMENT_MAX_AMOUNT) {
+      throw new BadRequestException(
+        `საქართველოს ბანკის განვადების მაქსიმალური თანხაა ${BOG_INSTALLMENT_MAX_AMOUNT} ₾`,
+      );
+    }
+
+    const basket: Array<{
+      quantity: number;
+      unit_price: number;
+      product_id: string;
+      description: string;
+    }> = (order.orderItems || []).map((item: any) => ({
+      quantity: item.qty,
+      unit_price: round(Number(item.price)),
+      product_id: String(item.productId),
+      description: item.name,
+    }));
+
+    const itemsTotal = round(
+      basket.reduce((sum, item) => sum + item.unit_price * item.quantity, 0),
+    );
+    // Shipping + installment commission go into one extra basket line so the
+    // basket sums up to total_amount.
+    const extraAmount = round(totalAmount - itemsTotal);
+    if (extraAmount > 0) {
+      basket.push({
+        quantity: 1,
+        unit_price: extraAmount,
+        product_id: 'shipping-and-fee',
+        description: 'მიწოდება და განვადების საკომისიო',
+      });
+    }
+
+    const basketIsConsistent =
+      basket.length > 0 &&
+      extraAmount >= 0 &&
+      basket.every((item) => item.quantity > 0 && item.unit_price > 0);
+    const finalBasket = basketIsConsistent
+      ? basket
+      : [
+          {
+            quantity: 1,
+            unit_price: totalAmount,
+            product_id: order._id.toString(),
+            description: `შეკვეთა #${order.orderNumber || order._id}`,
+          },
+        ];
+
+    const friendlyOrderNumber =
+      order.orderNumber || order._id.toString();
+    const mongoId = order._id.toString();
+    const withOrderParams = (url: string) => {
+      try {
+        const parsed = new URL(url);
+        parsed.searchParams.set('orderId', friendlyOrderNumber);
+        if (friendlyOrderNumber !== mongoId) {
+          parsed.searchParams.set('dbId', mongoId);
+        }
+        return parsed.toString();
+      } catch {
+        return url;
+      }
+    };
+
+    const externalOrderId = uuidv4();
+    const loanType =
+      this.configService.get<string>('BOG_INSTALLMENT_LOAN_TYPE') || 'zero';
+    const loanMonthRaw = this.configService.get<string>(
+      'BOG_INSTALLMENT_MONTH',
+    );
+    const loanMonth = loanMonthRaw ? Number(loanMonthRaw) : undefined;
+
+    const payload = {
+      callback_url: this.configService.get('BOG_CALLBACK_URL'),
+      capture: 'automatic',
+      external_order_id: externalOrderId,
+      purchase_units: {
+        currency: 'GEL',
+        total_amount: totalAmount,
+        basket: finalBasket,
+      },
+      payment_method: ['bog_loan'],
+      config: {
+        loan: {
+          type: loanType,
+          ...(loanMonth ? { month: loanMonth } : {}),
+        },
+      },
+      ttl: 60,
+      redirect_urls: {
+        success: withOrderParams(
+          data.successUrl || 'https://myhunter.ge/checkout/success',
+        ),
+        fail: withOrderParams(
+          data.failUrl || 'https://myhunter.ge/checkout/fail',
+        ),
+      },
+    };
+
+    // Persist the ids before redirecting so the callback can find the order.
+    order.externalOrderId = externalOrderId;
+    order.paymentResult = {
+      id: externalOrderId,
+      status: 'bog_installment_pending',
+      update_time: new Date().toISOString(),
+      email_address: order.shippingDetails?.email || '',
+    };
+    await order.save();
+
+    try {
+      const token = await this.getToken();
+      const response = await axios.post<BogPaymentResponse>(
+        'https://api.bog.ge/payments/v1/ecommerce/orders',
+        payload,
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+            'Accept-Language': 'ka',
+            'Idempotency-Key': uuidv4(),
+          },
+        },
+      );
+
+      order.bogOrderId = response.data.id;
+      await order.save();
+
+      return {
+        redirectUrl: response.data._links.redirect.href,
+        bogOrderId: response.data.id,
+      };
+    } catch (error) {
+      const details = axios.isAxiosError(error)
+        ? JSON.stringify(error.response?.data)
+        : error instanceof Error
+          ? error.message
+          : String(error);
+      console.error('BOG installment error:', details);
+      throw new BadRequestException(
+        'საქართველოს ბანკის განვადება ვერ შეიქმნა. გთხოვთ სცადოთ მოგვიანებით.',
+      );
     }
   }
 

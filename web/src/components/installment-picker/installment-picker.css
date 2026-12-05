@@ -1,0 +1,122 @@
+.installment-picker-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.installment-picker {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  padding: 28px 24px 20px;
+  border-radius: 12px;
+  background: #fff;
+  color: #1a1a1a;
+  font-family: "FiraGO", sans-serif;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+}
+
+.installment-picker h2 {
+  margin: 0 0 18px;
+  font-size: 1.2rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.installment-picker-close {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  border: none;
+  background: none;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: #666;
+  cursor: pointer;
+}
+
+.installment-picker-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.installment-picker-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-height: 130px;
+  padding: 16px 10px;
+  border: 2px solid #e2e2e2;
+  border-radius: 10px;
+  background: #fafafa;
+  cursor: pointer;
+  font-family: inherit;
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.installment-picker-option:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+}
+
+.installment-picker-option.credo:hover {
+  border-color: #0d47a1;
+}
+
+.installment-picker-option.bog:hover {
+  border-color: #ff6a00;
+}
+
+.installment-picker-logo {
+  height: 26px;
+  width: auto;
+  object-fit: contain;
+}
+
+.installment-picker-bog-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: #ff6a00;
+  color: #fff;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.installment-picker-name {
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.installment-picker-fee {
+  font-size: 0.8rem;
+  color: #555;
+  text-align: center;
+}
+
+.installment-picker-note {
+  margin: 16px 0 0;
+  font-size: 0.8rem;
+  color: #666;
+  text-align: center;
+}
+
+@media (max-width: 420px) {
+  .installment-picker-options {
+    grid-template-columns: 1fr;
+  }
+}

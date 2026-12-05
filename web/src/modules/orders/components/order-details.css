@@ -308,6 +308,53 @@
   flex-shrink: 0;
 }
 
+.bog-installment-button {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 18px;
+  border: 1px solid #ff8a3d;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #e65c00 0%, #ff6a00 50%, #ff8a3d 100%);
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-family: "FiraGo-Enhanced", "FiraGo", "Noto Sans Georgian", sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    opacity 0.2s ease;
+  box-shadow: 0 4px 12px rgba(255, 106, 0, 0.35);
+}
+
+.bog-installment-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(255, 106, 0, 0.45);
+}
+
+.bog-installment-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+  box-shadow: none;
+}
+
+.bog-installment-button-badge {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #fff;
+  color: #ff6a00;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.bog-installment-button-amount {
+  margin-left: auto;
+}
+
 hr {
   margin: 20px 0;
   border: none;
